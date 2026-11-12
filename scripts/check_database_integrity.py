@@ -13,6 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SERVER_ROOT = PROJECT_ROOT / "server"
 
 CHECKS = {
+    "orphan_announcement_displays": "SELECT COUNT(*) FROM announcement_displays d LEFT JOIN users u ON u.id=d.user_id LEFT JOIN content_items c ON c.id=d.content_id WHERE u.id IS NULL OR c.id IS NULL",
     "orphan_admin_owner": "SELECT COUNT(*) FROM admin_owner a LEFT JOIN users u ON u.id=a.user_id WHERE u.id IS NULL",
     "orphan_admin_member": "SELECT COUNT(*) FROM admin_members a LEFT JOIN users u ON u.id=a.user_id LEFT JOIN users g ON g.id=a.granted_by WHERE u.id IS NULL OR g.id IS NULL",
     "invalid_admin_owner": "SELECT COUNT(*) FROM admin_owner a JOIN users u ON u.id=a.user_id WHERE a.id<>1 OR (a.is_temporary=0 AND u.user_code<>'lw000')",
@@ -102,6 +103,7 @@ CHECKS = {
 }
 
 EXPECTED_FOREIGN_KEYS = {
+    "fk_announcement_display_user", "fk_announcement_display_content",
     "fk_admin_owner_user", "fk_admin_member_user", "fk_admin_member_grantor", "fk_admin_audit_actor", "fk_admin_audit_target",
     "fk_feedback_user",
     "fk_papers_user",
@@ -147,6 +149,7 @@ def main() -> int:
                 "user_exam_targets",
                 "content_items",
                 "feedback",
+                "announcement_displays",
             }
             missing = sorted(required - tables)
             if missing:

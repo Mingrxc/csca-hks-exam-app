@@ -1,5 +1,10 @@
 // 词表只收录界面文案，题目和用户输入按原文展示。
 export const english: Record<string, string> = {
+  '设置你的昵称': 'Set your nickname',
+  '设置一个昵称，方便大家认识你。也可以稍后在“我的”页面补充。': 'Choose a nickname so people can recognize you. You can also set it later in Profile.',
+  '稍后设置': 'Set later', '我已知晓': 'Got it', '我要反馈': 'Give feedback',
+  '本题暂无英文版，已显示中文': 'English is not available for this question. Showing Chinese.',
+  '关联公告：{title}': 'Related announcement: {title}',
   '连续学习 {n} 天': '{n}-day study streak',
   '签到': 'Check in', '签到中': 'Checking in', '已签到': 'Checked in',
   '签到成功': 'Checked in', '签到失败，请重试': 'Check-in failed. Please try again.',

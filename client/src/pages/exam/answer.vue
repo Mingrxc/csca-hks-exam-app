@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/exam/answer" />
   <c-auth-frame>
   <view class="page app-page">
     <view class="top-bar app-card">
@@ -20,9 +21,15 @@
 
     <view class="question-area">
       <view class="question-card app-card app-card-pad" :id="'q-' + currentIndex">
+        <view v-if="currentQuestion?.examType === 'CSCA'" class="question-language">
+          <t-button theme="default" variant="outline" size="small" shape="round" @click="toggleQuestionLanguage">
+            {{ examStore.questionLanguage === 'English' ? '中文' : 'English' }}
+          </t-button>
+        </view>
+        <text v-if="missingEnglish" class="language-hint">{{ t('本题暂无英文版，已显示中文') }}</text>
         <c-question-item
           v-if="currentQuestion"
-          :question="currentQuestion"
+          :question="displayedQuestion"
           :index="currentIndex"
           :user-answer="answers[currentIndex] || ''"
           :show-result="!!showResult[currentIndex]"
@@ -105,7 +112,7 @@ usePageI18n('pages/exam/answer')
 
 const {
   examStore, mode, currentIndex, answers, showResult, questions, remainingSeconds,
-  currentQuestion, progressPercent, answeredCount, currentCorrect, currentWrong, currentSelectedReason,
+  currentQuestion, displayedQuestion, missingEnglish, toggleQuestionLanguage, progressPercent, answeredCount, currentCorrect, currentWrong, currentSelectedReason,
   answerSheetItems, wrongReasons, toggleFavorite, selectOption, selectWrongReason,
   commitElapsedTime, moveTo, setDraft, submitSelfReview, isSubmitting,
 } = useAnswerSession()
@@ -207,6 +214,9 @@ onShareAppMessage(createAppShareMessage)
 .top-action {
   flex: none;
 }
+
+.language-hint { display: block; margin-bottom: 20rpx; color: var(--app-text-weak); font-size: 24rpx; }
+.question-language { display: flex; justify-content: flex-end; margin-bottom: 20rpx; }
 
 .progress-info {
   flex: 1;

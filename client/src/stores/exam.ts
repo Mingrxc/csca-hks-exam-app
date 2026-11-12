@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { activeUserId } from '@/shared/auth/session'
-import type { ExamConfig, Question } from '@/types/exam'
+import type { ExamConfig, Question, QuestionLanguage } from '@/types/exam'
 
 export type { ExamConfig, Question } from '@/types/exam'
 
@@ -10,6 +10,7 @@ const PROGRESS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 interface ExamProgressSnapshot {
   version: 3
+  questionLanguage?: QuestionLanguage
   ownerId: number
   savedAt: number
   config: ExamConfig
@@ -61,6 +62,7 @@ export const useExamStore = defineStore('exam', () => {
   const startTime = ref(0)
   const endTime = ref(0)
   const restoredFromStorage = ref(false)
+  const questionLanguage = ref<QuestionLanguage>('Chinese')
 
   const currentQuestion = computed(() => questions.value[currentIndex.value] || null)
   const totalCount = computed(() => questions.value.length)
@@ -90,6 +92,11 @@ export const useExamStore = defineStore('exam', () => {
 
   function setQuestions(qs: Question[]) {
     questions.value = qs
+  }
+
+  function setQuestionLanguage(language: QuestionLanguage) {
+    questionLanguage.value = language
+    persistProgress()
   }
 
   function setPaper(id: number, qs: Question[]) {
@@ -135,6 +142,7 @@ export const useExamStore = defineStore('exam', () => {
   }
 
   function start() {
+    questionLanguage.value = 'Chinese'
     currentIndex.value = 0
     answers.value = {}
     submitted.value = {}
@@ -157,6 +165,7 @@ export const useExamStore = defineStore('exam', () => {
     if (!paperId.value || !questions.value.length || !startTime.value || endTime.value) return
     const snapshot: ExamProgressSnapshot = {
       version: 3,
+      questionLanguage: questionLanguage.value,
       ownerId: boundUserId,
       savedAt: Date.now(),
       config: { ...config.value, knowledgePoints: [...config.value.knowledgePoints] },
@@ -199,6 +208,7 @@ export const useExamStore = defineStore('exam', () => {
       return false
     }
     config.value = stored.config
+    questionLanguage.value = stored.questionLanguage === 'English' ? 'English' : 'Chinese'
     paperId.value = stored.paperId
     questions.value = stored.questions
     currentIndex.value = Math.min(Math.max(stored.currentIndex, 0), stored.questions.length - 1)
@@ -218,6 +228,7 @@ export const useExamStore = defineStore('exam', () => {
   }
 
   function reset(clearStorage = true) {
+    questionLanguage.value = 'Chinese'
     config.value = {
       examType: 'CSCA', questionCount: 20, difficulty: 'all',
       strategy: 'random', knowledgePoints: [], mode: 'practice', timeLimit: 60,
@@ -247,7 +258,7 @@ export const useExamStore = defineStore('exam', () => {
     config, paperId, questions, currentIndex, answers, submitted, answerCorrectness, wrongReasons, elapsedByQuestion,
     startTime, endTime, restoredFromStorage, currentQuestion, totalCount, answeredCount, progressPercent, timeUsed,
     remainingSeconds, hasActiveProgress, correctCount,
-    setConfig, setPaper, setQuestions, setCurrentIndex, setAnswer, clearAnswer, markSubmitted,
+    questionLanguage, setQuestionLanguage, setConfig, setPaper, setQuestions, setCurrentIndex, setAnswer, clearAnswer, markSubmitted,
     setWrongReason, addElapsed, start, finish, persistProgress, hydrateProgress, acknowledgeRestore, reset,
   }
 })

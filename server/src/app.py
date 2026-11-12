@@ -32,7 +32,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="留学考霸 API",
         description="CSCA & HKS 备考刷题小程序后端服务",
-        version="1.6.0",
+        version="1.6.4",
     )
 
     cors_origins = settings.cors_origins or ["*"]

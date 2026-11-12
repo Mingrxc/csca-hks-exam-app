@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/profile/index" />
   <view class="page app-shell">
     <view class="app-section">
       <view class="profile-card app-card app-card-pad">

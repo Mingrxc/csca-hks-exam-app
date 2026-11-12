@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/index/index" />
   <TimelinePreview v-if="timelinePreview" />
   <view v-else class="home-page app-shell">
     <view class="home-header">

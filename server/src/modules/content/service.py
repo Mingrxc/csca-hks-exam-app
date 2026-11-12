@@ -1,12 +1,54 @@
 from datetime import timezone
 
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.common.exceptions import AppException
 from src.common.time import utc_now_naive
-from src.modules.content.models import ContentItem
+from src.modules.content.models import AnnouncementDisplay, ContentItem
 from src.modules.content.schemas import ContentItemCreate, ContentItemUpdate
+
+# 从 v1.6.3 公告开始提醒，旧版本仍可在公告列表查看。
+ANNOUNCEMENT_POPUP_MIN_VERSION = (1, 6, 3)
+
+
+def popup_eligible(item: ContentItem) -> bool:
+    try:
+        version = tuple(int(part) for part in item.release_version.split("."))
+        return len(version) == 3 and version >= ANNOUNCEMENT_POPUP_MIN_VERSION
+    except (AttributeError, ValueError):
+        return False
+
+
+def pending_announcement(db: Session, user_id: int) -> dict | None:
+    displayed = db.query(AnnouncementDisplay.id).filter(
+        AnnouncementDisplay.user_id == user_id,
+        AnnouncementDisplay.content_id == ContentItem.id,
+    ).exists()
+    items = announcement_query(db).filter(~displayed).order_by(
+        ContentItem.published_at.desc(), ContentItem.id.desc(),
+    )
+    for item in items:
+        if popup_eligible(item):
+            return serialize_content(item)
+    return None
+
+
+def record_announcement_display(db: Session, user_id: int, content_id: int) -> dict:
+    item = announcement_query(db).filter(ContentItem.id == content_id).first()
+    if not item or not popup_eligible(item):
+        raise AppException(40441, "公告不存在或尚未发布", status_code=404)
+    existing = db.query(AnnouncementDisplay).filter_by(user_id=user_id, content_id=content_id).first()
+    if not existing:
+        db.add(AnnouncementDisplay(user_id=user_id, content_id=content_id))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            if not db.query(AnnouncementDisplay).filter_by(user_id=user_id, content_id=content_id).first():
+                raise
+    return {"id": content_id, "displayed": True}
 
 def published_query(db: Session):
     return db.query(ContentItem).filter(

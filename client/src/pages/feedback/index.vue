@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/feedback/index" />
   <c-auth-frame>
   <view class="page app-shell">
     <view class="app-section" v-if="initializing"><view class="app-card"><c-app-state state="loading" :title="t('正在准备反馈')" /></view></view>
@@ -14,6 +15,7 @@
     <view v-else class="feedback-form">
       <view class="app-section heading">
         <text class="app-section-title">{{ t("用户反馈") }}</text>
+        <text v-if="announcementContext" class="announcement-context">{{ announcementContext }}</text>
       </view>
       <view class="app-section">
         <view class="form-card app-card app-card-pad">
@@ -22,8 +24,8 @@
             <view v-for="option in FEEDBACK_CATEGORIES" :key="option.value" class="category-chip" :class="{ selected: category === option.value }" @tap="selectCategory(option.value)">{{ t(option.label) }}</view>
           </view>
           <text class="field-label content-label">{{ t("反馈内容") }}</text>
-          <textarea class="feedback-input" :value="content" :disabled="sending" :maxlength="1000" :placeholder="t('请描述你遇到的问题或建议。如果是题目问题，可以附上考试、等级及题目内容。')" :adjust-position="true" :show-confirm-bar="true" @input="onInput" />
-          <text class="word-count">{{ content.length }} / 1000</text>
+          <textarea class="feedback-input" :value="content" :disabled="sending" :maxlength="maxContentLength" :placeholder="t('请描述你遇到的问题或建议。如果是题目问题，可以附上考试、等级及题目内容。')" :adjust-position="true" :show-confirm-bar="true" @input="onInput" />
+          <text class="word-count">{{ content.length }} / {{ maxContentLength }}</text>
         </view>
       </view>
       <view class="app-section">
@@ -49,6 +51,7 @@ usePageI18n('pages/feedback/index')
 const userStore = useUserStore()
 const category = ref<FeedbackCategory>('suggestion')
 const content = ref('')
+const announcementContext = ref('')
 const requestId = ref('')
 const ownerId = ref(0)
 const initializing = ref(true)
@@ -56,14 +59,15 @@ const loadError = ref(false)
 const sending = ref(false)
 const receipt = ref<FeedbackReceipt | null>(null)
 let pageVisible = true
-const canSubmit = computed(() => userStore.isLogin && ownerId.value === userStore.userInfo.id && !initializing.value && !loadError.value && !sending.value && !!content.value.trim() && content.value.length <= 1000)
+const maxContentLength = computed(() => 1000 - (announcementContext.value ? announcementContext.value.length + 2 : 0))
+const canSubmit = computed(() => userStore.isLogin && ownerId.value === userStore.userInfo.id && !initializing.value && !loadError.value && !sending.value && !!content.value.trim() && content.value.length <= maxContentLength.value)
 const draftKey = () => `feedback_draft_v1_${ownerId.value}`
 const createRequestId = () => `fb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`
 
 function persistDraft() {
   if (!ownerId.value || ownerId.value !== userStore.userInfo.id || receipt.value) return
   try {
-    uni.setStorageSync(draftKey(), { category: category.value, content: content.value, requestId: requestId.value, appVersion: APP_VERSION })
+    uni.setStorageSync(draftKey(), { category: category.value, content: content.value, announcementContext: announcementContext.value, requestId: requestId.value, appVersion: APP_VERSION })
   } catch {
     // 服务端已收件，草稿缓存清理失败时仍显示提交成功。
   }
@@ -85,7 +89,8 @@ async function initialize() {
     if (saved && typeof saved.content === 'string' && saved.content.length <= 1000) {
       content.value = saved.content
       if (FEEDBACK_CATEGORIES.some((option) => option.value === saved.category)) category.value = saved.category
-      if (saved.appVersion === APP_VERSION && typeof saved.requestId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(saved.requestId)) requestId.value = saved.requestId
+      if (!announcementContext.value && typeof saved.announcementContext === 'string' && saved.announcementContext.length <= 200) announcementContext.value = saved.announcementContext
+      if ((saved.announcementContext || '') === announcementContext.value && saved.appVersion === APP_VERSION && typeof saved.requestId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(saved.requestId)) requestId.value = saved.requestId
     }
   } catch { loadError.value = true }
   finally { initializing.value = false }
@@ -115,7 +120,8 @@ async function submit() {
   persistDraft()
   sending.value = true
   try {
-    const result = await feedbackApi.submit({ request_id: requestId.value, category: category.value, content: content.value.trim(), app_version: APP_VERSION })
+    const submittedContent = [announcementContext.value, content.value.trim()].filter(Boolean).join('\n\n')
+    const result = await feedbackApi.submit({ request_id: requestId.value, category: category.value, content: submittedContent, app_version: APP_VERSION })
     if (ownerId.value !== userStore.userInfo.id) { await initialize(); return }
     receipt.value = result
     content.value = ''
@@ -129,13 +135,22 @@ async function submit() {
 }
 
 function startAnother() {
+  announcementContext.value = ''
   receipt.value = null
   category.value = 'suggestion'
   content.value = ''
   requestId.value = ''
 }
 
-onLoad(initialize)
+onLoad(async (options) => {
+  const id = Number(options?.announcementId)
+  if (Number.isInteger(id) && id > 0 && typeof options?.announcementTitle === 'string') {
+    let title = options.announcementTitle
+    try { title = decodeURIComponent(title) } catch {}
+    announcementContext.value = `${t('关联公告：{title}', { title: title.slice(0, 128) })} #${id}`
+  }
+  await initialize()
+})
 onShow(() => { pageVisible = true })
 onHide(() => { pageVisible = false; persistDraft() })
 onUnload(() => { pageVisible = false; persistDraft() })
@@ -143,6 +158,7 @@ onUnload(() => { pageVisible = false; persistDraft() })
 
 <style lang="scss" scoped>
 .heading { padding-top: 16rpx; }
+.announcement-context { display: block; margin-top: 16rpx; color: var(--app-text-weak); font-size: 24rpx; line-height: 1.6; }
 .field-label { display: block; font-size: 28rpx; font-weight: 600; }
 .category-options { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 20rpx; }
 .category-chip { border: 1rpx solid var(--app-border); border-radius: 999rpx; padding: 12rpx 22rpx; font-size: 25rpx; color: var(--app-text-weak); background: var(--app-surface-quiet); }

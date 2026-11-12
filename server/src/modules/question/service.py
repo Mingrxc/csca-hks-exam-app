@@ -27,6 +27,16 @@ def special_field_for_exam(exam_type: str):
     return Question.subject if exam_type == "CSCA" else Question.knowledge_point
 
 
+def serialize_options(options: list | None) -> list[dict]:
+    result = []
+    for option in options or []:
+        item = dict(option)
+        if item.get("image"):
+            item["image"] = media_url(item["image"])
+        result.append(item)
+    return result
+
+
 def serialize_question(
     question: Question,
     include_solution: bool = True,
@@ -34,6 +44,7 @@ def serialize_question(
 ) -> dict:
     payload = {
         "id": question.id,
+        "language": "Chinese",
         "exam_type": question.exam_type,
         "subject": question.subject,
         "knowledge_point": question.knowledge_point,
@@ -42,7 +53,7 @@ def serialize_question(
         "stem_text": question.stem_text,
         "stem_image": media_url(question.stem_image),
         "stem_audio": media_url(question.stem_audio),
-        "options": [{**option, **({"image": media_url(option["image"])} if option.get("image") else {})} for option in question.options or []],
+        "options": serialize_options(question.options),
         "bank_id": question.bank_id,
         "exam_version": question.exam_version,
         "level": question.level,
@@ -67,6 +78,29 @@ def serialize_question(
         for name in ("transcript", "accepted_answers", "grading_key_points", "grading_rubric", "term_notes"):
             if name in meta:
                 payload[name] = meta[name]
+    translations = {}
+    for language, source in (question.translations or {}).items():
+        if language != "English" or question.exam_type != "CSCA":
+            continue
+        variant = {**payload, "language": language}
+        source_meta = source.get("source_data") or source
+        fields = ["stem_text", "native_task", "source_type", "stimulus_note"]
+        if include_solution:
+            fields += [
+                "answer", "analysis", "wrong_options_analysis", "transcript",
+                "accepted_answers", "grading_key_points", "grading_rubric", "term_notes",
+            ]
+        for name in fields:
+            if name in source:
+                variant[name] = source[name]
+            elif name in source_meta:
+                variant[name] = source_meta[name]
+        for name in ("stem_image", "stem_audio"):
+            if name in source:
+                variant[name] = media_url(source[name])
+        variant["options"] = serialize_options(source["options"])
+        translations[language] = variant
+    payload["translations"] = translations
     return payload
 
 

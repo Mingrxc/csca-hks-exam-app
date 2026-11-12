@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/wrongbook/redo" />
   <c-auth-frame>
   <view class="page app-page">
     <view class="top-bar app-card">
@@ -17,9 +18,15 @@
 
     <view class="question-area">
       <view class="question-card app-card app-card-pad">
+        <view v-if="currentQuestion?.examType === 'CSCA'" class="question-language">
+          <t-button theme="default" variant="outline" size="small" shape="round" @click="toggleQuestionLanguage">
+            {{ examStore.questionLanguage === 'English' ? '中文' : 'English' }}
+          </t-button>
+        </view>
+        <text v-if="missingEnglish" class="language-hint">{{ t('本题暂无英文版，已显示中文') }}</text>
         <c-question-item
           v-if="currentQuestion"
-          :question="currentQuestion"
+          :question="displayedQuestion"
           :index="currentIndex"
           :user-answer="answers[currentIndex] || ''"
           :show-result="!!showResult[currentIndex]"
@@ -65,6 +72,7 @@ import { createAppShareMessage } from '@/constants/share'
 import { examApi } from '@/features/exam/api'
 import { wrongBookApi } from '@/features/wrongbook/api'
 import { toQuestion } from '@/api/contracts'
+import { useQuestionLanguage } from '@/features/exam/useQuestionLanguage'
 import { useExamStore } from '@/stores/exam'
 import type { ExamType, Question } from '@/types/exam'
 
@@ -91,6 +99,7 @@ const questionStartedAt = ref(Date.now())
 const elapsedSeconds = ref<Record<number, number>>({})
 
 const currentQuestion = computed(() => questions.value[currentIndex.value] || null)
+const { displayedQuestion, missingEnglish, toggleQuestionLanguage } = useQuestionLanguage(currentQuestion)
 const progressPercent = computed(() => {
   if (!questions.value.length) return 0
   const answered = Object.keys(answers.value).length
@@ -216,6 +225,8 @@ onShareAppMessage(createAppShareMessage)
 </script>
 
 <style lang="scss" scoped>
+.language-hint { display: block; margin-bottom: 20rpx; color: var(--app-text-weak); font-size: 24rpx; }
+.question-language { display: flex; justify-content: flex-end; margin-bottom: 20rpx; }
 .page {
   min-height: 100vh;
   padding-top: calc(88rpx + env(safe-area-inset-top));

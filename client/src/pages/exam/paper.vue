@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/exam/paper" />
   <c-auth-frame>
   <view class="page app-shell">
     <view class="app-section"><view class="hero app-card app-card-pad">

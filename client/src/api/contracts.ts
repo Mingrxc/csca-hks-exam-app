@@ -14,6 +14,8 @@ import { resolveMediaUrl } from './client'
 
 export interface ApiQuestion {
   id: number
+  language?: 'Chinese' | 'English'
+  translations?: Partial<Record<'Chinese' | 'English', ApiQuestion>>
   exam_type: ExamType
   subject: string
   knowledge_point: string
@@ -98,6 +100,7 @@ export interface ApiUser {
   id: number
   user_code: string
   nickname: string
+  nickname_set?: boolean
   avatar_url?: string
   target_exam: 'CSCA' | 'HKS'
   target_date?: string
@@ -241,6 +244,8 @@ export interface ApiContentItem {
 export function toQuestion(item: ApiQuestion): Question {
   return {
     id: item.id,
+    language: item.language || 'Chinese',
+    translations: Object.fromEntries(Object.entries(item.translations || {}).map(([language, question]) => [language, toQuestion(question!)])),
     examType: item.exam_type,
     subject: item.subject,
     type: item.question_type,

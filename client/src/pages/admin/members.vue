@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/admin/members" />
   <c-admin-frame :loading="loading" :allowed="allowed" :error="error" @retry="load">
     <view class="app-section app-card app-card-pad">
       <text class="app-card-title">{{ t('添加管理员') }}</text>

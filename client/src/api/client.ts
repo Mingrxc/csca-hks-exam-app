@@ -25,6 +25,7 @@ interface RequestOptions {
   showLoading?: boolean
   requireAuth?: boolean
   authPrompt?: boolean
+  showError?: boolean
 }
 
 export class ApiRequestError extends Error {
@@ -61,13 +62,13 @@ function unauthorized(prompt = true) {
   return new ApiRequestError('登录后即可使用', { statusCode: 401, code: 'AUTH_REQUIRED' })
 }
 function staleSession() { return new ApiRequestError('登录状态已改变，请重试', { code: 'SESSION_CHANGED' }) }
-function handleFailure(error: ApiRequestError, token: string, prompt = true) {
+function handleFailure(error: ApiRequestError, token: string, prompt = true, showError = true) {
   if (error.statusCode === 403 && error.code === 40341) setAdminRole('user')
   if (error.statusCode === 401) {
     if (getToken() === token) clearSession()
     error.message = '登录已失效，请重试'
     if (prompt) notifyLoginRequired()
-  } else showToast({ title: error.message, icon: 'none' })
+  } else if (showError) showToast({ title: error.message, icon: 'none' })
 }
 
 export function request<T = any>(options: RequestOptions): Promise<T> {
@@ -91,7 +92,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
           const payload = response.data as any
           if (response.statusCode === 200 && payload?.code === 0) { resolve(payload.data); return }
           const error = responseError(response.statusCode, payload)
-          handleFailure(error, token, needsAuth && options.authPrompt !== false)
+          handleFailure(error, token, needsAuth && options.authPrompt !== false, options.showError !== false)
           reject(error)
         },
         fail: error => {
@@ -99,7 +100,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
           if (retries > 0) { send(retries - 1); return }
           finish()
           const failure = networkError(error, requestId)
-          showToast({ title: failure.message, icon: 'none' })
+          if (options.showError !== false) showToast({ title: failure.message, icon: 'none' })
           reject(failure)
         },
       })

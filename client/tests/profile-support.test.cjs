@@ -58,6 +58,21 @@ async function createPage(name, options = {}) {
 
 const input = (value) => ({ detail: { value } })
 
+test('announcement feedback keeps its context in the draft and reserves payload length', async () => {
+  const { page, storage, calls } = await createPage('feedback/index', {
+    query: { announcementId: '31', announcementTitle: encodeURIComponent('本次更新') },
+  })
+  assert.match(page.announcementContext.value, /本次更新.*#31/)
+  assert.ok(page.maxContentLength.value < 1000)
+  page.onInput(input('有一个问题'))
+  assert.equal(storage.get('feedback_draft_v1_7').announcementContext, page.announcementContext.value)
+  await page.submit()
+  assert.match(calls[0].content, /本次更新.*#31\n\n有一个问题/)
+  page.startAnother()
+  assert.equal(page.announcementContext.value, '')
+  assert.equal(page.maxContentLength.value, 1000)
+})
+
 test('feedback validates empty input and preserves its draft before submission', async () => {
   const { page, calls, storage } = await createPage('feedback/index')
   page.onInput(input('  \n '))
@@ -176,13 +191,13 @@ test('about navigates to updates and opens the official privacy guide without re
   assert.equal(calls.join(','), 'privacy')
 })
 
-test('all shipped client version metadata agrees with 1.6.0', () => {
+test('all shipped client version metadata agrees with 1.6.4', () => {
   const root = path.join(__dirname, '..')
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'))
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'))
-  assert.equal(manifest.versionName, '1.6.0')
-  assert.equal(manifest.versionCode, '160')
+  assert.equal(manifest.versionName, '1.6.4')
+  assert.equal(manifest.versionCode, '164')
   assert.equal(pkg.version, manifest.versionName)
   assert.equal(lock.version, manifest.versionName)
   assert.equal(lock.packages[''].version, manifest.versionName)

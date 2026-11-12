@@ -5,6 +5,7 @@
 The active uni-app application lives entirely under `client/src`:
 
 - `App.vue` owns application lifecycle behavior.
+- `main.js` registers page visibility hooks for account prompts. Each registered page except login mounts `SessionPrompts` with its route; cached hidden pages cannot acknowledge a display.
 - `pages.json` is the only page and navigation manifest.
 - `api/client.ts` is the only HTTP and download transport.
 - `.env.*.local` selects one API endpoint for the current environment.
@@ -35,12 +36,15 @@ Dependencies point downward. Shared code cannot import pages or feature-specific
 - Feature composables own page-scoped server state such as loading, error, empty, and loaded data.
 - Pages compose views and navigation. They do not implement authentication, raw networking, or reusable request-state machinery.
 - Components receive data through props and emit user intent; they do not fetch server data.
+- `SessionPrompts` is the account prompt entry point: it delegates announcement coordination to `features/user/sessionPrompts.ts` and saves a nickname through the existing user API. Its render acknowledgement is separate from either announcement button.
 
 ## Interface language (2026-10-26)
 
 The profile page offers Simplified Chinese / English without requiring login. `i18n/index.ts` keeps a reactive locale and a local `app_language_v1` preference; first launch follows WeChat language, and an explicit choice takes priority. `i18n/page.ts` updates the active native navigation title and three native tabs (Home, Practice, Me), and refreshes cached pages when shown. A locale change does not navigate or reset practice or feedback state.
 
 Translate interface copy and common taxonomy labels at display time with `t()`, keeping raw filter values and API identifiers stable. Keep original question material, detailed bank knowledge points, scoring text, user content and announcement titles/bodies unchanged. Native prompts use `i18n/ui.ts`, which preserves editable user text. See [interface-language.md](interface-language.md).
+
+CSCA question language is selected independently in the answer and wrong-question retry pages. `useQuestionLanguage.ts` selects a supplied English variant or falls back to Chinese without mutating answers, identity or timing. The exam snapshot stores the selection; both languages obey the server's solution visibility rules.
 
 ## Active exam recovery
 

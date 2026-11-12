@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/about/announcement" />
   <view class="page app-shell">
     <view class="app-section">
       <view v-if="loading" class="app-card"><c-app-state state="loading" :title="t('正在加载公告')" /></view>

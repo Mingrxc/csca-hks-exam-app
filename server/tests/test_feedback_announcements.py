@@ -55,6 +55,39 @@ def auth(openid="learner"):
     return {"Authorization": f"Bearer {create_token(openid)}"}
 
 
+def test_announcement_popup_requires_login_and_records_display_without_a_button_click(support_client, db_session):
+    from src.modules.content.models import AnnouncementDisplay
+
+    now = utc_now_naive()
+    old = ContentItem(category="notice", title="旧公告", summary="旧", body="旧", release_version="1.6.2", is_active=1, published_at=now)
+    current = ContentItem(category="notice", title="本次公告", summary="更新", body="更新正文", release_version="1.6.3", is_active=1, published_at=now)
+    draft = ContentItem(category="notice", title="草稿", summary="草稿", body="草稿", release_version="1.7.0", is_active=0)
+    future = ContentItem(category="notice", title="定时", summary="定时", body="定时", release_version="1.7.0", is_active=1, published_at=now + timedelta(days=1))
+    db_session.add_all([old, current, draft, future])
+    db_session.commit()
+    client = support_client
+    pending_url = "/api/v1/content/announcements/pending"
+    display_url = f"/api/v1/content/announcements/{current.id}/displayed"
+    assert client.get(pending_url).status_code == 401
+    assert client.post(display_url).status_code == 401
+    assert client.get(pending_url, headers=auth()).json()["data"]["id"] == current.id
+    assert db_session.query(AnnouncementDisplay).count() == 0
+    assert client.post(display_url, headers=auth()).json()["data"]["displayed"] is True
+    assert client.post(display_url, headers=auth()).status_code == 200
+    assert db_session.query(AnnouncementDisplay).count() == 1
+    assert client.get(pending_url, headers=auth()).json()["data"] is None
+    assert client.get(pending_url, headers=auth("other")).json()["data"]["id"] == current.id
+    assert client.post(f"/api/v1/content/announcements/{draft.id}/displayed", headers=auth()).status_code == 404
+    assert client.post(f"/api/v1/content/announcements/{old.id}/displayed", headers=auth()).status_code == 404
+    current.body = "编辑已展示公告也不重复提醒"
+    db_session.commit()
+    assert client.get(pending_url, headers=auth()).json()["data"] is None
+    new = ContentItem(category="notice", title="下一次", summary="下一次", body="新公告", release_version="1.10.0", is_active=1, published_at=now)
+    db_session.add(new)
+    db_session.commit()
+    assert client.get(pending_url, headers=auth()).json()["data"]["id"] == new.id
+
+
 def feedback_payload(**overrides):
     return {"request_id": "feedback-test-001", "category": "bug", "content": "听力播放出现了问题，请帮忙检查。", "app_version": "1.5.1", **overrides}
 
@@ -205,6 +238,15 @@ def test_incremental_migration_preserves_existing_users_and_content():
         assert inspect(connection).get_foreign_keys("feedback")[0]["name"] == "fk_feedback_user"
 
 
+def load_announcement_migration(db_session, filename):
+    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / filename
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    migration.op = Operations(MigrationContext.configure(db_session.connection()))
+    return migration
+
+
 @pytest.mark.parametrize("existing_state", ["draft", "published", "missing"])
 def test_release_1_5_5_migration_updates_notice_and_schedules_beijing_date(db_session, monkeypatch, existing_state):
     previous = make_content(db_session, release_version="1.5.4", published_at=datetime(2026, 10, 30))
@@ -217,13 +259,9 @@ def test_release_1_5_5_migration_updates_notice_and_schedules_beijing_date(db_se
         )
     original_id = existing.id if existing else None
     original_created_at = existing.created_at if existing else None
-    path = Path(__file__).resolve().parents[1] / "alembic/versions/0014_release_1_5_5_announcement.py"
-    spec = importlib.util.spec_from_file_location("release_1_5_5_migration", path)
-    migration = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(migration)
-    migration.op = Operations(MigrationContext.configure(db_session.connection()))
+    migration = load_announcement_migration(db_session, "0014_release_1_5_5_announcement.py")
     migration.upgrade()
-    migration.upgrade()  # Reapplying must not duplicate the same-version notice.
+    migration.upgrade()
     db_session.expire_all()
 
     notice = db_session.query(ContentItem).filter_by(category="notice", release_version="1.5.5").one()
@@ -243,3 +281,78 @@ def test_release_1_5_5_migration_updates_notice_and_schedules_beijing_date(db_se
     listed = content_service.list_announcements(db_session, page=1, page_size=20)["items"]
     assert [item["id"] for item in listed] == [notice.id, previous.id]
     assert content_service.get_announcement(db_session, notice.id)["body"] == "新增了一些功能"
+
+
+def test_release_1_6_3_creates_one_draft_and_keeps_the_published_record(support_client, db_session):
+    previous = make_content(db_session, release_version="1.6.0")
+    revision_file = "0015_release_1_6_3_announcement.py"
+    migration = load_announcement_migration(db_session, revision_file)
+    migration.upgrade()
+    migration.upgrade()
+    db_session.commit()
+
+    notice = db_session.query(ContentItem).filter_by(category="notice", release_version="1.6.3").one()
+    assert notice.title == "老外一点通 v1.6.3 更新公告"
+    assert notice.summary == "更新练习题库，优化登录流程，修复部分情况下的页面崩溃问题。"
+    assert notice.body == (
+        "老外一点通 v1.6.3 已上线。本次更新包括以下内容。\n\n"
+        "- 题库更新。练习题库已更新，进入“刷题”即可开始练习。\n"
+        "- 登录优化。改进了登录流程和登录状态处理，让登录体验更顺畅。\n"
+        "- 稳定性修复。修复了部分情况下可能导致页面崩溃的问题。\n\n"
+        "感谢大家使用老外一点通。更新后如果遇到问题，或有小程序建议，欢迎在“我的”页面打开“用户反馈”，"
+        "告诉我们出问题的页面和当时的操作，方便我们尽快定位。"
+    )
+    assert (notice.is_active, notice.published_at) == (0, None)
+    public_list = "/api/v1/content/announcements"
+    public_detail = f"{public_list}/{notice.id}"
+    assert [item["id"] for item in support_client.get(public_list).json()["data"]["items"]] == [previous.id]
+    assert support_client.get(public_detail).status_code == 404
+
+    response = support_client.put(
+        f"/api/v1/content/{notice.id}", json={"is_active": True, "published_at": None}, headers=auth("owner"),
+    )
+    assert response.status_code == 200
+    published = support_client.get(public_detail).json()["data"]
+    assert published["published_at"] is not None
+    assert published["body"] == notice.body
+
+    migration = load_announcement_migration(db_session, revision_file)
+    migration.upgrade()
+    migration.downgrade()
+    db_session.commit()
+    assert db_session.query(ContentItem).count() == 2
+    assert support_client.get(public_detail).json()["data"] == published
+
+
+def test_release_1_6_4_prepares_one_draft_and_preserves_publication_and_display(support_client, db_session):
+    previous = make_content(db_session, release_version="1.6.3")
+    revision_file = "0017_release_1_6_4_announcement.py"
+    migration = load_announcement_migration(db_session, revision_file)
+    migration.upgrade()
+    migration.upgrade()
+    db_session.commit()
+    notice = db_session.query(ContentItem).filter_by(category="notice", release_version="1.6.4").one()
+    assert notice.title == "老外一点通 v1.6.4 更新公告"
+    assert notice.summary == "CSCA 题库新增英文版，支持做题时切换中英文；新增昵称设置提示与更新公告提醒。"
+    for content in ("英文题干、选项和解析", "已选答案、答题进度和计时", "稍后设置", "我已知晓", "我要反馈", "重复弹出"):
+        assert content in notice.body
+    assert (notice.is_active, notice.published_at) == (0, None)
+    public_url = f"/api/v1/content/announcements/{notice.id}"
+    assert support_client.get(public_url).status_code == 404
+    assert support_client.get("/api/v1/content/announcements/pending", headers=auth()).json()["data"]["id"] == previous.id
+
+    edited_body = notice.body + "\n运营补充说明。"
+    published = support_client.put(
+        f"/api/v1/content/{notice.id}", json={"body": edited_body, "is_active": True, "published_at": None}, headers=auth("owner"),
+    )
+    assert published.status_code == 200
+    assert support_client.get(public_url).json()["data"]["body"] == edited_body
+    assert support_client.post(f"/api/v1/content/announcements/{notice.id}/displayed", headers=auth()).status_code == 200
+
+    migration = load_announcement_migration(db_session, revision_file)
+    migration.upgrade()
+    migration.downgrade()
+    db_session.commit()
+    assert db_session.query(ContentItem).count() == 2
+    assert support_client.get(public_url).json()["data"]["body"] == edited_body
+    assert support_client.get("/api/v1/content/announcements/pending", headers=auth()).json()["data"]["id"] == previous.id

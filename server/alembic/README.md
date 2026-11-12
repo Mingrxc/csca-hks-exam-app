@@ -1,3 +1,17 @@
 # Alembic 环境
 
-`env.py` 注册 ORM 模型并从应用配置取得 MySQL 连接，支持在线迁移和离线 SQL。`script.py.mako` 是新修订模板。[versions](versions/README.md) 保存实际迁移链。
+统一配置数据库迁移。在线执行与离线 SQL 使用同一套版本链和 ORM 元数据。
+
+## 文件树
+
+```text
+alembic/
+├── env.py          # 注册模型、读取数据库配置并运行迁移
+├── script.py.mako  # 新修订的模板
+├── versions/       # 按修订号组织的结构和数据迁移
+└── README.md       # 本层目录说明
+```
+
+## 维护入口
+
+迁移命令从 `server/` 运行，步骤见[数据库说明](../../database/README.md)。新增或追溯修订到 [versions](versions/README.md)。

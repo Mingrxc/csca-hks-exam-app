@@ -1,10 +1,11 @@
 <template>
+  <c-session-prompts route="pages/about/index" />
   <view class="page app-shell">
     <view class="app-section">
       <view class="brand-card app-card">
         <image class="brand-icon" :src="APP_ICON_PATH" mode="aspectFit" />
         <text class="brand-name">{{ APP_NAME }}</text>
-        <text class="brand-version">{{ t("版本") }} {{ APP_VERSION }}</text>
+        <text class="brand-version">{{ t("版本") }} v{{ APP_VERSION }}</text>
         <text class="brand-description">{{ t(APP_DESCRIPTION) }}</text>
       </view>
     </view>

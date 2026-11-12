@@ -171,7 +171,8 @@
       "^c-app-state$": "@/components/AppState/index.vue",
       "^c-auth-frame$": "@/components/AuthFrame/index.vue",
       "^c-admin-frame$": "@/components/AdminFrame/index.vue",
-      "^c-admin-pager$": "@/components/AdminPager/index.vue"
+      "^c-admin-pager$": "@/components/AdminPager/index.vue",
+      "^c-session-prompts$": "@/components/SessionPrompts/index.vue"
     }
   }
 }

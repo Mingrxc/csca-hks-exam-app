@@ -2,6 +2,12 @@ import { request } from '@/api/client'
 import type { ApiContentItem } from '@/api/contracts'
 
 export const contentApi = {
+  pendingAnnouncement: () => request<ApiContentItem | null>({
+    url: '/content/announcements/pending', showLoading: false, authPrompt: false, showError: false,
+  }),
+  markAnnouncementDisplayed: (id: number) => request<{ id: number; displayed: boolean }>({
+    url: `/content/announcements/${id}/displayed`, method: 'POST', showLoading: false, authPrompt: false, showError: false,
+  }),
   listAnnouncements: (page = 1) => request<{ items: ApiContentItem[]; total: number }>({
     url: '/content/announcements', data: { page, page_size: 20 }, requireAuth: false, showLoading: false,
   }),

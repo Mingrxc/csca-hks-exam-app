@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/admin/feedback" />
   <c-admin-frame :loading="loading" :allowed="allowed" :error="error" @retry="load">
     <view class="app-section admin-tabs"><button v-for="option in filters" :key="option.value" class="admin-tab" :class="{ active: status === option.value }" :disabled="saving" @tap="filter(option.value)">{{ t(option.label) }}</button></view>
     <view v-for="item in data.items" :key="item.id" class="app-section app-card app-card-pad">

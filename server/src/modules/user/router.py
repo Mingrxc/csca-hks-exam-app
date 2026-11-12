@@ -41,6 +41,7 @@ async def wx_login(payload: WxLoginRequest) -> ApiResponse[WxLoginResponse]:
                 user = get_or_create_user_by_openid(db, openid)
                 if payload.nickname:
                     user.nickname = payload.nickname
+                    user.nickname_set = True
                     db.commit()
                     db.refresh(user)
                 return success(

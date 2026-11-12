@@ -40,6 +40,7 @@ CREATE TABLE questions (
 	scoring_mode VARCHAR(40) NOT NULL,
 	max_score FLOAT NOT NULL,
 	source_data JSON COMMENT 'Lossless private source metadata',
+	translations JSON COMMENT 'Language variants of the same bank question',
 	exam_type ENUM('CSCA','HKS') NOT NULL COMMENT 'Exam type',
 	subject VARCHAR(32) NOT NULL COMMENT 'Subject',
 	knowledge_point VARCHAR(64) NOT NULL COMMENT 'Knowledge point tag',
@@ -91,6 +92,7 @@ CREATE TABLE users (
 	openid VARCHAR(64) NOT NULL COMMENT 'WeChat OpenID',
 	unionid VARCHAR(64) COMMENT 'WeChat UnionID for cross-app identity',
 	nickname VARCHAR(64) COMMENT 'Display name',
+	nickname_set BOOL NOT NULL DEFAULT '0',
 	avatar_url VARCHAR(512) COMMENT 'Avatar URL',
 	target_exam ENUM('CSCA','HKS') COMMENT 'Primary target exam',
 	target_date DATE COMMENT 'Primary target exam date',
@@ -146,6 +148,19 @@ CREATE TABLE admin_owner (
 	CONSTRAINT uk_admin_owner_user UNIQUE (user_id),
 	CONSTRAINT fk_admin_owner_user FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE RESTRICT
 );
+
+CREATE TABLE announcement_displays (
+	id INTEGER NOT NULL AUTO_INCREMENT,
+	user_id INTEGER NOT NULL,
+	content_id INTEGER NOT NULL,
+	displayed_at DATETIME NOT NULL DEFAULT now(),
+	PRIMARY KEY (id),
+	CONSTRAINT uk_announcement_display UNIQUE (user_id, content_id),
+	CONSTRAINT fk_announcement_display_user FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE,
+	CONSTRAINT fk_announcement_display_content FOREIGN KEY(content_id) REFERENCES content_items (id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_announcement_display_content ON announcement_displays (content_id);
 
 CREATE TABLE favorites (
 	id INTEGER NOT NULL COMMENT 'Favorite ID' AUTO_INCREMENT,

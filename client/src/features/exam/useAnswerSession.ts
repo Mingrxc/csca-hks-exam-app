@@ -5,6 +5,7 @@ import { favoriteApi } from '@/features/favorite/api'
 import { useExamStore } from '@/stores/exam'
 import { examApi } from './api'
 import { toQuestion } from '@/api/contracts'
+import { useQuestionLanguage } from './useQuestionLanguage'
 
 export function useAnswerSession() {
   const examStore = useExamStore()
@@ -21,6 +22,7 @@ export function useAnswerSession() {
   const questions = computed(() => examStore.questions)
   const remainingSeconds = computed(() => examStore.remainingSeconds)
   const currentQuestion = computed(() => examStore.currentQuestion)
+  const { displayedQuestion, missingEnglish, toggleQuestionLanguage } = useQuestionLanguage(currentQuestion)
   const progressPercent = computed(() => examStore.progressPercent)
   const answeredCount = computed(() => examStore.answeredCount)
   const currentCorrect = computed(() => answerCorrectness.value[currentIndex.value] === true)
@@ -128,7 +130,7 @@ export function useAnswerSession() {
 
   return {
     examStore, mode, currentIndex, answers, showResult, questions, remainingSeconds,
-    currentQuestion, progressPercent, answeredCount, currentCorrect, currentWrong, currentSelectedReason,
+    currentQuestion, displayedQuestion, missingEnglish, toggleQuestionLanguage, progressPercent, answeredCount, currentCorrect, currentWrong, currentSelectedReason,
     answerSheetItems, wrongReasons: WRONG_REASONS, toggleFavorite, selectOption, selectWrongReason,
     commitElapsedTime, moveTo, setDraft, submitSelfReview, isSubmitting,
   }

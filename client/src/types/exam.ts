@@ -4,6 +4,7 @@ export type Difficulty = 'easy' | 'medium' | 'hard'
 export type DifficultyFilter = 'all' | Difficulty
 export type PaperStrategy = 'random' | 'knowledge' | 'progressive' | 'real'
 export type ExamMode = 'exam' | 'practice'
+export type QuestionLanguage = 'Chinese' | 'English'
 
 export interface OptionItem {
   key: string
@@ -13,6 +14,8 @@ export interface OptionItem {
 
 export interface Question {
   id: number
+  language?: QuestionLanguage
+  translations?: Partial<Record<QuestionLanguage, Question>>
   examType: ExamType
   subject: string
   type: QuestionType

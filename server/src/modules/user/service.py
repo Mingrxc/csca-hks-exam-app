@@ -60,7 +60,7 @@ def get_or_create_user_by_openid(
     if user:
         return user
 
-    user = User(openid=openid, nickname=nickname)
+    user = User(openid=openid, nickname=nickname, nickname_set=nickname != "留学同学")
     db.add(user)
     try:
         db.commit()
@@ -149,6 +149,7 @@ def serialize_user(
         "admin_role": role_for(session, user.id) if session else "user",
         "openid": user.openid,
         "nickname": user.nickname,
+        "nickname_set": bool(user.nickname_set),
         "avatar_url": user.avatar_url,
         "target_exam": user.target_exam,
         "target_date": user.target_date,
@@ -302,6 +303,8 @@ def update_user_profile(
     for key in ("nickname", "avatar_url", "target_exam", "target_date"):
         if key in data:
             setattr(user, key, data[key])
+    if "nickname" in data:
+        user.nickname_set = True
     if target_dates is not None:
         update_target_dates(db, user.id, target_dates)
         primary_exam = data.get("target_exam") or user.target_exam

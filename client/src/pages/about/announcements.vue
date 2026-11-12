@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/about/announcements" />
   <view class="page app-shell">
     <view class="app-section heading">
       <text class="app-section-title">{{ t("更新公告") }}</text>

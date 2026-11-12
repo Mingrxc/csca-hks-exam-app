@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/content-admin/index" />
   <c-admin-frame :loading="loading" :allowed="allowed" :error="loadError" @retry="load">
   <view class="page app-shell">
     <view class="app-section">

@@ -8,6 +8,7 @@ class UserResponse(BaseModel):
     id: int
     user_code: str
     nickname: str
+    nickname_set: bool = False
     avatar_url: Optional[str]
     target_exam: Optional[str]
     target_date: Optional[date]

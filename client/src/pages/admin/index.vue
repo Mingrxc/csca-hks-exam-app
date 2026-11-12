@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/admin/index" />
   <c-admin-frame :loading="loading" :allowed="allowed" :error="error" @retry="load">
     <view class="app-section">
       <view class="admin-heading"><text class="app-section-title">{{ t('管理中心') }}</text><text class="admin-role">{{ t('管理员') }}</text></view>

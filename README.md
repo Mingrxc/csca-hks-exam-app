@@ -2,11 +2,26 @@
 
 面向留学生的 HSK 与 CSCA 微信备考小程序。前端采用 uni-app、Vue 3 和 Pinia，后端采用 FastAPI、SQLAlchemy 和 MySQL。界面写 HSK，数据库和接口继续使用已有的 `HKS` 标识。
 
-## 从哪里找代码
+## 文件树
+
+```text
+csca-hks-exam-app/
+├── client/       # 微信小程序源码、构建与测试
+├── server/       # FastAPI 接口、业务模块、迁移与测试
+├── database/     # ORM 导出的数据库结构参考
+├── design/       # 品牌原稿与设计资源
+├── docs/         # 架构、接口约定、部署和发布文档
+├── scripts/      # 题库导入、数据库检查、打包及运维工具
+├── .env.example  # 后端环境配置模板
+├── .gitignore    # 真实配置、依赖、缓存、备份与构建产物的忽略规则
+└── README.md     # 本层目录说明
+```
+
+## 维护入口
 
 - [前端](client/README.md)由 `client/src/main.js` 创建应用，`App.vue` 恢复会话，`pages.json` 注册页面和组件。页面经领域模块和共享传输层调用 API。
 - [后端](server/README.md)从 `server/main.py` 启动，`server/src/api/v1/router.py` 聚合路由。业务模块校验请求、处理事务并通过 ORM 访问 MySQL。
-- 改组卷或判分，从[刷题页面](client/src/pages/exam/README.md)和后端[题库](server/src/modules/question/README.md)、[作答](server/src/modules/exam/README.md)入手。题库源文件在工作区同级的 `original_question_bank/`，导入和媒体规则见[题库契约](docs/question-bank-import-contract.md)。
+- 改组卷或判分，从[刷题页面](client/src/pages/exam/README.md)和后端[题库](server/src/modules/question/README.md)、[作答](server/src/modules/exam/README.md)入手。题库源文件在仓库同级的 `original_question_bank/`，导入和媒体规则见[题库契约](docs/question-bank-import-contract.md)。
 - 改登录、头像或签到，先看[登录页](client/src/pages/login/README.md)、[个人中心](client/src/pages/profile/README.md)、[首页](client/src/pages/index/README.md)及[用户模块](server/src/modules/user/README.md)。
 - 改管理员权限、反馈和公告，先看[管理页面](client/src/pages/admin/README.md)、[内容管理](client/src/pages/content-admin/README.md)及后端[管理员模块](server/src/modules/admin/README.md)。
 - [数据库](database/README.md)保存结构参考，[脚本](scripts/README.md)负责导入、检查和打包，[设计](design/README.md)保留品牌资源，[文档](docs/README.md)索引架构和发布记录。
@@ -49,7 +64,7 @@ Vite 从 `client/` 加载对应模式的环境文件。开发用 `client/.env.de
 
 ## 迁移、启动与验证
 
-首次开发先在 MySQL 创建空库，再核对 `server/.env.local`。已有库先确认目标、备份数据并读取当前修订，从 `server/` 执行以下命令。迁移脚本在 [server/alembic/versions/](server/alembic/versions/README.md)，当前头为 `0014_release_1_5_5`。
+首次开发先在 MySQL 创建空库，再核对 `server/.env.local`。已有库先确认目标、备份数据并读取当前修订，从 `server/` 执行以下命令。迁移脚本在 [server/alembic/versions/](server/alembic/versions/README.md)，当前头为 `0017_release_1_6_4`。本版本的公告发布顺序见 [v1.6.4 发布说明](docs/release-1.6.4.md)。
 
 ```powershell
 python -m alembic current
@@ -68,6 +83,8 @@ python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 
 ## 维护约定
 
-每层自有目录的 `README.md` 说明本层入口与维护边界。源码注释只保留设计原因、业务约束和边界条件，保留工具需要的指令及公开契约。移除页面、组件和资源前，核对注册表、导航、模板、资源路径及构建配置。
+登录后可提示设置昵称，允许稍后补充。版本公告从 v1.6.3 开始，只向登录账号展示；弹窗渲染后即记录已展示，与按钮点击无关。入口见 [SessionPrompts](client/src/components/SessionPrompts/README.md)。CSCA 答题页和错题重做页可独立切换题目语言；中英文原稿使用相同题号，通过 `language: "Chinese" | "English"` 配对，具体格式见[题库契约](docs/question-bank-import-contract.md)。
+
+每层目录的 `README.md` 先说明目录职责，再列出本层的共享文件和自有子目录，最后标明维护入口。源码注释只保留设计原因、业务约束和边界条件，保留工具需要的指令及公开契约。移除页面、组件和资源前，核对注册表、导航、模板、资源路径及构建配置。
 
 环境文件、数据库备份、依赖、构建产物及 `CODEX_MEMORY.md` 由根目录 `.gitignore` 管理。代码变化同步相关 README 和仓库记忆。发布和迁移所需的说明与脱敏模板随代码维护。

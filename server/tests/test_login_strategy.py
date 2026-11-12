@@ -57,6 +57,38 @@ def test_explicit_login_reuses_account_and_learning_counters(api, db_session):
     assert db_session.query(User).filter(User.user_code == "lw000").count() == 0
 
 
+def test_nickname_completion_is_explicit_and_default_name_can_be_chosen(api):
+    first = api.post("/api/v1/user/wx-login", json={"code": "nickname"}).json()["data"]
+    assert first["user"]["nickname_set"] is False
+    auth = headers("wx-nickname")
+    assert api.put("/api/v1/user/profile", json={"target_exam": "CSCA"}, headers=auth).json()["data"]["nickname_set"] is False
+    saved = api.put("/api/v1/user/profile", json={"nickname": "留学同学"}, headers=auth).json()["data"]
+    assert saved["nickname_set"] is True
+    assert api.get("/api/v1/user/info", headers=auth).json()["data"]["nickname_set"] is True
+    explicit = api.post("/api/v1/user/wx-login", json={"code": "another-nickname", "nickname": "同学"}).json()["data"]
+    assert explicit["user"]["nickname_set"] is True
+
+
+def test_prompt_language_migration_backfills_profiles_without_creating_announcements():
+    path = Path(__file__).resolve().parents[1] / "alembic/versions/0016_session_prompts_question_languages.py"
+    spec = importlib.util.spec_from_file_location("prompts_languages_migration", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    engine = sa.create_engine("sqlite:///:memory:")
+    with engine.begin() as connection:
+        connection.execute(sa.text("CREATE TABLE users (id INTEGER PRIMARY KEY, nickname VARCHAR(64))"))
+        connection.execute(sa.text("CREATE TABLE questions (id INTEGER PRIMARY KEY)"))
+        connection.execute(sa.text("CREATE TABLE content_items (id INTEGER PRIMARY KEY)"))
+        connection.execute(sa.text("INSERT INTO users (id, nickname) VALUES (1, '留学同学'), (2, '已设置'), (3, '')"))
+        migration.op = Operations(MigrationContext.configure(connection))
+        migration.upgrade()
+        assert connection.execute(sa.text("SELECT nickname_set FROM users ORDER BY id")).scalars().all() == [0, 1, 0]
+        assert connection.execute(sa.text("SELECT COUNT(*) FROM content_items")).scalar() == 0
+        assert "translations" in {column["name"] for column in sa.inspect(connection).get_columns("questions")}
+        migration.downgrade()
+        assert "announcement_displays" not in sa.inspect(connection).get_table_names()
+
+
 def test_deleted_account_token_does_not_recreate_user(api, db_session):
     assert api.get("/api/v1/user/info", headers=headers("deleted")).status_code == 401
     assert db_session.query(User).count() == 0

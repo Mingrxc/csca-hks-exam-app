@@ -1,3 +1,17 @@
 # 前端业务类型
 
-`exam.ts` 定义考试、试卷、题目和结果模型。`user.ts` 定义学习看板、签到和目标。`wrongbook.ts` 定义错题条目和详情。原始 API 字段在 [api/contracts.ts](../api/contracts.ts)。
+页面、Store 和领域模块共享的业务模型。
+
+## 文件树
+
+```text
+types/
+├── exam.ts       # 题目、考试配置、试卷与成绩
+├── user.ts       # 用户学习看板、签到与考试目标
+├── wrongbook.ts  # 错题条目、详情及相关题
+└── README.md     # 本层目录说明
+```
+
+## 维护入口
+
+后端字段变化先看 [contracts.ts](../api/contracts.ts) 的响应结构和转换，再确认这里的业务类型。

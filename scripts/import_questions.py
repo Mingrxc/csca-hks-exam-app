@@ -6,7 +6,7 @@ import json
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -85,6 +85,11 @@ class ImportQuestion:
     scoring_mode: str = "objective"
     max_score: float = 1
     source_data: Any | None = None
+    translations: dict[str, Any] | None = None
+
+    @property
+    def language(self) -> str:
+        return (self.source_data or {}).get("language", "Chinese")
 
     @property
     def natural_key(self) -> tuple[str, ...]:
@@ -151,7 +156,7 @@ def load_questions(source: Path) -> tuple[list[ImportQuestion], ImportReport]:
         raise SystemExit(f"Question-bank source does not exist: {source}")
 
     report = ImportReport()
-    by_key: dict[tuple[str, str, str, str, str, str], ImportQuestion] = {}
+    by_key: dict[tuple[str, ...], ImportQuestion] = {}
 
     for path in sorted(source.rglob("*.json")):
         if "_assets" in path.relative_to(source).parts or "_management" in path.relative_to(source).parts:
@@ -163,7 +168,7 @@ def load_questions(source: Path) -> tuple[list[ImportQuestion], ImportReport]:
             continue
 
         for record in normalize_file(source, path, data, report):
-            key = record.natural_key
+            key = (*record.natural_key, record.language)
             if key in by_key:
                 if record.bank_id and by_key[key] != record:
                     report.invalid["conflicting_question_id"] += 1
@@ -171,8 +176,28 @@ def load_questions(source: Path) -> tuple[list[ImportQuestion], ImportReport]:
                 continue
             by_key[key] = record
 
-    report.parsed = len(by_key)
-    return list(by_key.values()), report
+    questions = []
+    for record in by_key.values():
+        if record.language == "English":
+            if (*record.natural_key, "Chinese") not in by_key:
+                report.invalid["missing_chinese_question"] += 1
+            continue
+        english = by_key.get((*record.natural_key, "English"))
+        if english:
+            shared_fields = (
+                "exam_type", "subject", "knowledge_point", "knowledge_module", "question_type",
+                "difficulty", "response_mode", "scoring_mode", "max_score", "material_id",
+            )
+            same_classification = all(getattr(record, field) == getattr(english, field) for field in shared_fields)
+            same_options = [option["key"] for option in record.options] == [option["key"] for option in english.options]
+            if not same_classification or not same_options or record.answer != english.answer:
+                report.invalid["inconsistent_question_languages"] += 1
+                continue
+            record = replace(record, translations={"English": asdict(english)})
+        questions.append(record)
+
+    report.parsed = len(questions)
+    return questions, report
 
 
 def normalize_file(source: Path, path: Path, data: Any, report: ImportReport) -> Iterable[ImportQuestion]:
@@ -213,6 +238,11 @@ def normalize_canonical_question(
         return None
     try:
         exam_type = normalize_exam_type(item.get("exam_type") or infer_exam_type(source, path))
+        language = item.get("language", "Chinese")
+        if language not in {"Chinese", "English"}:
+            raise ValueError("invalid_question_language")
+        if language == "English" and (exam_type != "CSCA" or not item.get("question_id")):
+            raise ValueError("unsupported_question_language")
         question_type = normalize_question_type(item.get("question_type"))
         difficulty = normalize_difficulty(item.get("difficulty"))
         subject = required_text(item.get("subject") or infer_subject(source, path), "subject")
@@ -454,6 +484,7 @@ def upsert_questions(questions: list[ImportQuestion]) -> tuple[int, int]:
                     "scoring_mode": item.scoring_mode,
                     "max_score": item.max_score,
                     "source_data": item.source_data,
+                    "translations": item.translations,
                     "exam_type": item.exam_type,
                     "subject": item.subject,
                     "knowledge_point": item.knowledge_point,

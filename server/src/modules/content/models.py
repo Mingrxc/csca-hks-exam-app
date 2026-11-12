@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Enum as SAEnum, Index, Integer, String, Text
+from sqlalchemy import Column, DateTime, Enum as SAEnum, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.mysql import TINYINT
 from sqlalchemy.sql import func
 
@@ -38,4 +38,17 @@ class ContentItem(Base):
 
     def __repr__(self):
         return f"<ContentItem(id={self.id}, category={self.category}, title={self.title})>"
+
+
+class AnnouncementDisplay(Base):
+    __tablename__ = "announcement_displays"
+    __table_args__ = (
+        UniqueConstraint("user_id", "content_id", name="uk_announcement_display"),
+        Index("idx_announcement_display_content", "content_id"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", name="fk_announcement_display_user", ondelete="CASCADE"), nullable=False)
+    content_id = Column(Integer, ForeignKey("content_items.id", name="fk_announcement_display_content", ondelete="CASCADE"), nullable=False)
+    displayed_at = Column(DateTime, nullable=False, server_default=func.now())
 

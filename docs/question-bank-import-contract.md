@@ -1,59 +1,100 @@
-# 新版题库导入与应用契约
+# 题库导入与应用契约
 
-更新：2026-10-22。内部 HSK 标识继续使用 HKS；原始题库位于仓库同级 original_question_bank。
+原始题库位于仓库同级的 `original_question_bank/`。`scripts/import_questions.py` 先校验全部原稿，只有没有错误时，`--apply` 才会写入数据库。内部 HSK 标识继续使用 `HKS`。
 
-## 本批范围
+## CSCA 中英文记录
 
-原始库共1320题：CSCA550、HSK3.0 770。按用户确认，暂缓94道口语与5道口译，原稿及素材保留。首版导入1221题：CSCA550、HSK671。
+同一道题保留中英文两条完整记录，`question_id` 相同，`language` 分别为 `Chinese`、`English`，大小写固定。记录可以在同一个数组中，也可以放在不同 JSON 文件中；导入按题号和语言配对，与读取顺序无关。
 
-- CSCA五科各110题；HSK一级110、二级110、三级至六级各90、七至九级联合91题。
-- 1115道选择题及25道汉字题自动校验，81道开放表达题自评。本批全部按模拟题管理。
-- 活动题引用94份音频和59张图片，素材经HTTP(S)加载，不进入小程序包。
+| 字段 | 约定 |
+| --- | --- |
+| `question_id` | 同题两种语言使用相同题号，修订内容时保留题号 |
+| `language` | 只接受 `Chinese` 或 `English`；已有缺少字段的记录按中文处理 |
+| `stem_text`、`options[].text` | 分别填写对应语言的完整题干、公共材料和选项 |
+| `analysis`、`wrong_options_analysis` | 填写对应语言的解析和错项分析 |
+| `options[].key`、`answer` | 中英文使用相同选项编号、顺序和判分答案 |
+| `exam_type`、`subject`、`knowledge_point`、`knowledge_module` | 使用原有分类值，中英文一致，不翻译分类标识 |
+| `question_type`、`difficulty`、`response_mode`、`scoring_mode`、`max_score`、`material_id` | 同题两种语言保持一致 |
+| `review_status` | 两种语言均完成内容审核，填 `content_checked` |
+| `stem_image`、`stem_audio`、`options[].image` | 可按语言引用不同素材，路径仍需通过现有安全校验 |
+
+英文记录需有对应中文记录；没有英文的中文题可以正常导入。相同题号、相同语言的冲突内容，以及答案、选项编号或分类不一致，会使整次导入停止。英文变体目前只用于 CSCA。专业中文题的英文说明仍需保留被考查的汉字、词句与原文。
+
+例如，同一数组中可以放置下面两条记录。实际维护时继续保留题库原有的来源、科纲对应等元数据。
+
+```json
+[
+  {
+    "question_id": "CSCA-MATH-0001",
+    "exam_type": "CSCA",
+    "language": "Chinese",
+    "subject": "数学",
+    "knowledge_point": "集合",
+    "difficulty": "easy",
+    "question_type": "single",
+    "stem_text": "集合 A = {1, 2}，哪个元素属于 A？",
+    "options": [{"key": "A", "text": "1"}, {"key": "B", "text": "3"}],
+    "answer": "A",
+    "analysis": "1 是集合 A 的元素。",
+    "review_status": "content_checked"
+  },
+  {
+    "question_id": "CSCA-MATH-0001",
+    "exam_type": "CSCA",
+    "language": "English",
+    "subject": "数学",
+    "knowledge_point": "集合",
+    "difficulty": "easy",
+    "question_type": "single",
+    "stem_text": "Given A = {1, 2}, which element belongs to A?",
+    "options": [{"key": "A", "text": "1"}, {"key": "B", "text": "3"}],
+    "answer": "A",
+    "analysis": "1 is an element of A.",
+    "review_status": "content_checked"
+  }
+]
+```
+
+导入后仍是一条数据库题目：中文主记录的 `bank_id` 对应源 `question_id`，英文规范化内容保存在 `questions.translations.English`，其中 `source_data` 保留完整英文原稿。两种语言共用接口整数 ID、收藏、错题、作答与使用统计，不会把题量计算两次。接口只按白名单公开语言内容，不直接下发原始 JSON。
 
 ## 字段与身份
 
-原始 question_id 映射到唯一 bank_id；接口 id 仍为整数主键。题干、答案或知识点修订不改变同一稳定题号的数据库身份。
+题干、答案或知识点修订不改变同一题号的数据库身份。`--apply` 新增或更新原记录，不自动删除源文件以外的旧题，也不清除既有作答统计。
 
-独立持久化 exam_version、level、knowledge_module、material_id、response_mode、scoring_mode、max_score。options[].image 完整保留。answer 和用户作答均为TEXT。source_data保存完整原始记录，包括来源、审核状态、难度依据、原文、评分量表、图表数值和翻译方向；该JSON不直接暴露给客户端。
+独立持久化考试版本、等级、知识模块、材料编号、作答方式、评分方式和满分。`source_data` 保存中文完整原稿，包括来源、审核状态、难度依据、评分量表、图表数值和翻译方向；`options[].image` 完整保留。
 
-同编号内容冲突、缺必需素材、缺解析或分类不合法会阻止写入。--apply新增或更新，不自动删除源外旧记录；本批按用户确认在备份后重建库，避免新旧题混入。
+HSK 必须填写 `exam_version=HSK3.0` 和等级 `1` 至 `6` 或 `7-9`。口语与口译继续暂缓导入，原稿和素材保留。题量以当次校验报告为准。
 
-## 组卷与作答
+## 组卷、语言切换与作答
 
-- HSK必须显式选择HSK3.0和等级1至6或7-9；CSCA不使用HSK等级。
-- 分类按科目／考试模块、知识模块、知识点筛选，按共享材料保持完整题组；日常练习返回实际题量。
-- real策略界面名称为“限时综合练习”，按等级配置非口语模块练习配比。这是产品练习配置，不是官方完整试卷；材料或题量不足会明确报错。
-- 练习和考试组卷均不提前下发答案内容、解析、原文、可接受答案和评分要点。练习提交后返回solution，考试交卷后返回完整复习信息。
+- HSK 显式选择考试版本和等级；CSCA 按科目、知识模块与知识点筛选，共享材料保持完整题组。
+- 日常练习返回实际可用题量。限时综合练习按配置的非口语模块配比组卷，库存不足时明确报错；配比不代表官方完整试卷。
+- CSCA 答题页和错题重做页可切换题目语言，与界面语言独立。切换不重新组卷，不改已选答案和计时；缺少英文时显示中文并提示。
+- 练习与考试组卷都不提前下发答案、解析、原文、可接受答案和评分要点，英文版本也遵守相同边界。练习提交后返回 `solution`，考试交卷后返回完整回顾。
 - 单选核验有效选项；只有多选忽略顺序。汉字题保留字符顺序并使用明确的可接受答案。
-- written_response、essay、short_answer、translation保存原作答，is_correct=NULL，状态awaiting_self_review。用户对照参考答案和量表自评，保存self_score和self_reviewed，不自动判错或加入错题本。
-- 累计完成数包含开放题，正确率分母只包含自动判分题，成绩与历史口径一致。纯开放题显示自评，不显示为0%正确率；作答保存UTC，今日统计与打卡按北京时间划日。
+- `written_response`、`essay`、`short_answer`、`translation` 保存原作答，正确性为 `NULL`，待用户对照参考答案与量表自评，不自动判错或加入错题本。
+- 累计完成数包含开放题，正确率分母只包含自动判分题。作答保存 UTC，今日统计与打卡按北京时间划日。
 
-## 接口和媒体
+## 接口与媒体
 
-- GET /question/catalog：实际可用的版本、等级、科目、模块、知识点与题数。
-- POST /question/generate-paper：新增examVersion、level、subjects、knowledgeModules；knowledgePoints为细分知识点。
-- POST /exam/submit：练习提交后返回solution与评阅状态。
-- POST /exam/self-review：本人已提交的开放题可记录0至max_score的自评分；考试必须先交卷。
-- GET /question/media/{relative}：仅提供HSK/_assets下允许的音频和图片；阻止目录穿越、题目JSON和.meta.json。
+- `GET /question/catalog` 返回可用版本、等级、科目、模块、知识点与实际题数。
+- `POST /question/generate-paper` 按条件组卷，题目中的 `translations.English` 是已过滤的英文展示版本。
+- `POST /exam/submit` 返回练习解析及评阅状态；`POST /exam/self-review` 保存本人已提交开放题的自评分，考试须先交卷。
+- `GET /question/media/{relative}` 仅提供 `HSK/_assets` 下允许的音频和图片，阻止目录穿越、题目 JSON 和 `.meta.json`。CSCA 需要图片时，应使用现有可服务的素材地址，当前媒体路由不公开 CSCA 原稿目录。
 
-QUESTION_BANK_ROOT默认指向仓库同级原始题库，可按服务器目录覆盖。QUESTION_MEDIA_BASE_URL为空时走本项目媒体接口，设置为HTTPS前缀时可改用独立媒体托管。不要把整个原始目录直接公开为静态网站。
+`QUESTION_BANK_ROOT` 默认指向仓库同级原始题库。`QUESTION_MEDIA_BASE_URL` 为空时使用媒体接口，填写 HTTPS 前缀时使用独立媒体托管。不要将整个题库目录公开为静态网站。
 
-## 初始化与验证
+## 校验与导入
 
-复用现有Conda deng环境，不安装新依赖。项目根目录执行：
+先升级数据库至当前迁移头，再在仓库根目录执行：
 
 ```powershell
 python scripts/import_questions.py
-python scripts/reset_database.py
-python scripts/reset_database.py --apply --expected-database csca_hks_exam
+python scripts/import_questions.py --apply
+python scripts/import_questions.py --verify-db
 python scripts/check_database_integrity.py
-cd server
-python -m alembic check
-python -m pytest -q
 ```
 
-`reset_database.py` 默认只输出计划。显式重建先生成并校验 SQL 备份，再重建业务表和 Alembic 状态、升级至当前迁移头并导入题库。非本地主机另需显式传入 `--allow-remote`。
+第一条只读校验原稿，不连接数据库；后续命令会写入或读取配置的数据库，运行前核对目标。题库更新使用导入工具，不需要清库重建。
 
-后续题目修订用 `import_questions.py --apply`。`export_schema.py` 从 ORM 生成结构参考，初始化使用 Alembic。`build_backend_bundle.py` 保留后端、迁移、原题和活动题引用媒体的相对目录，清单记录本次实际题量与媒体数。
-
-本地验收不代表已经发布。音频播放验证不代替逐条人工听审。开放题自评不是官方评分或AI评阅。
+结构参考由 `scripts/export_schema.py` 从 ORM 导出，初始化和结构升级使用 Alembic。`build_backend_bundle.py` 打包原题以及两种语言引用的素材，并在清单中记录实际题量。题库验证不会替代英文内容校对、音频听审或发布后的交互验收。

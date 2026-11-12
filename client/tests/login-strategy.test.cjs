@@ -141,6 +141,7 @@ test('practice snapshots and exam preferences are isolated and recover only for 
   exam.setPaper(12, [{ id: 1, stem: '原始中文题目', type: 'single' }])
   exam.start()
   exam.setAnswer(0, 'A')
+  exam.setQuestionLanguage('English')
   env.session.clearSession()
   assert.equal(exam.questions.length, 0)
   assert.equal(exam.hasActiveProgress, false)
@@ -151,6 +152,7 @@ test('practice snapshots and exam preferences are isolated and recover only for 
   env.session.establishSession('a', 7)
   assert.equal(exam.paperId, 12)
   assert.equal(exam.answers[0], 'A')
+  assert.equal(exam.questionLanguage, 'English')
   assert.equal(user.selectedExams.join(','), 'HKS')
 })
 

@@ -1,10 +1,29 @@
 # 项目维护脚本
 
-在仓库根目录使用项目 Python 环境执行。涉及数据库的脚本沿用后端配置，变更前核对目标库。
+负责题库、数据库、部署包、运营账号和开发联调。运行涉及数据库的工具时先核对目标环境。
 
-- `import_questions.py` 从同级 `original_question_bank/` 校验题库，`--apply` 写入，`--verify-db` 读取题库计数。源格式见[题库契约](../docs/question-bank-import-contract.md)。
-- `check_database_integrity.py` 只读检查题目、业务归属、重复键和外键。`export_schema.py` 离线生成 `database/schema.sql`。
-- `build_backend_bundle.py` 将后端、迁移、测试、题库和引用的素材打包到同级 `deployment-artifacts/`。仓库根 `.env.example` 随包放到 `server/`，真实配置不入包。
-- `bootstrap_admin_owner.py` 预览或绑定唯一主管理员，`assign_owner_code.py` 独立维护保留编号。`manage_feedback.py` 支持私密反馈查询，显式指定 `--mark` 与 `--to` 才更新状态。
-- `reset_database.py` 默认只预览重建步骤，仅在明确要重建时使用 `--apply`，并先完成备份。
-- `start_public_dev.ps1` 和 `start_public_dev.cmd` 使用已安装的 cloudflared 启动联调。参数与进程环境变量见[网络说明](../docs/network-environments.md)。
+## 文件树
+
+```text
+scripts/
+├── import_questions.py          # 校验和按源题编号导入题库
+├── check_database_integrity.py  # 只读检查业务归属、重复键和外键
+├── export_schema.py             # 生成数据库结构参考
+├── build_backend_bundle.py      # 打包后端、迁移、题库及引用素材
+├── reset_database.py            # 预览重建计划，明确执行时先备份再重建
+├── bootstrap_admin_owner.py     # 预览或绑定唯一主管理员
+├── assign_owner_code.py         # 单独维护保留的公开用户编号
+├── manage_feedback.py           # 查询私密反馈并按指定参数更新状态
+├── start_public_dev.ps1         # 通过 cloudflared 启动开发联调
+├── start_public_dev.cmd         # 调用 PowerShell 联调脚本
+└── README.md                    # 本层目录说明
+```
+
+## 维护入口
+
+CSCA 中英文原稿共用题号，用 `language` 区分 `Chinese` 和 `English`；导入会合并为同一道题并校验答案与分类，格式见[题库契约](../docs/question-bank-import-contract.md)。打包包含英文版本独有的媒体引用，完整性检查同时核对公告展示记录的归属与外键。
+
+- 从仓库根目录运行维护脚本。题库更新先运行 `python scripts/import_questions.py` 校验，确认目标库后再使用 `--apply` 写入，`--verify-db` 只读取题目计数。源格式见[题库契约](../docs/question-bank-import-contract.md)。
+- 检查和导出结构分别用 `check_database_integrity.py` 和 `export_schema.py`。重建工具默认只输出计划，执行前要确认目标并备份。
+- 打包产物写到仓库同级的 `deployment-artifacts/`。根环境模板会放入包内 `server/`，实际环境配置单独管理。
+- 反馈工具仅在显式指定 `--mark` 与 `--to` 时更新状态。联调脚本的参数与环境变量见[网络说明](../docs/network-environments.md)。

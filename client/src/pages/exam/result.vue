@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/exam/result" />
   <c-auth-frame>
   <view class="page app-shell">
     <view v-if="isLoading || loadError" class="app-section"><c-app-state v-if="isLoading" state="loading" :title="t('正在整理本次练习')" /><c-app-state v-else state="error" :title="t('成绩暂时无法加载')" :description="loadError" @retry="loadResult()" /></view>

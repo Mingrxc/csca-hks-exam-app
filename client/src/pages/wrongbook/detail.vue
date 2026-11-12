@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/wrongbook/detail" />
   <c-auth-frame>
   <view class="page app-shell" v-if="question">
     <view class="app-section">

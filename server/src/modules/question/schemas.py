@@ -57,6 +57,8 @@ class QuestionOption(BaseModel):
 
 class QuestionResponse(BaseModel):
     id: int
+    language: Literal["Chinese", "English"] = "Chinese"
+    translations: dict[str, "QuestionResponse"] = Field(default_factory=dict)
     exam_type: str
     subject: str
     knowledge_point: str

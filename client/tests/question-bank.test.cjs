@@ -7,6 +7,27 @@ function load(file, mocks = {}, globals = {}) {
   return createLoader(mocks, globals)(file)
 }
 
+test('CSCA language switching preserves identity, saved answers and Chinese fallback', () => {
+  const question = vue.ref({ id: 9, examType: 'CSCA', stem: '中文题干', options: [], isFavorite: true,
+    translations: { English: { id: 9, examType: 'CSCA', stem: 'English stem', options: [] } } })
+  const store = vue.reactive({ questionLanguage: 'Chinese', answers: { 0: 'A' }, startTime: 123,
+    setQuestionLanguage(value) { this.questionLanguage = value } })
+  const { displayedQuestion, missingEnglish, toggleQuestionLanguage } = load('features/exam/useQuestionLanguage', {
+    '@/stores/exam': { useExamStore: () => store },
+  }).useQuestionLanguage(question)
+  toggleQuestionLanguage()
+  assert.equal(displayedQuestion.value.stem, 'English stem')
+  assert.equal(displayedQuestion.value.id, 9)
+  assert.equal(displayedQuestion.value.isFavorite, true)
+  assert.equal(store.answers[0], 'A')
+  assert.equal(store.startTime, 123)
+  question.value = { id: 10, examType: 'CSCA', stem: '暂无英文', options: [] }
+  assert.equal(missingEnglish.value, true)
+  assert.equal(displayedQuestion.value.stem, '暂无英文')
+  toggleQuestionLanguage()
+  assert.equal(missingEnglish.value, false)
+})
+
 test('question mapping preserves media, task, level and scoring metadata', () => {
   const { toQuestion } = load('api/contracts.ts')
   const mapped = toQuestion({ id: 1, exam_type: 'HKS', exam_version: 'HSK3.0', level: '7-9', subject: '翻译', question_type: 'fill', difficulty: 'hard', stem_text: 'Translate', options: [{ key: 'A', text: '图片A', image: '/api/v1/question/media/HSK/_assets/images/cup.png' }], stem_audio: '/api/v1/question/media/HSK/_assets/audio/test.wav', response_mode: 'translation', max_score: 10, grading_key_points: ['意义准确'] })

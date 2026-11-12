@@ -54,6 +54,8 @@ def main() -> None:
     include(PROJECT / "docs" / "release-1.5.4.md")
     include(PROJECT / "docs" / "release-1.5.5.md")
     include(PROJECT / "docs" / "release-1.6.0.md")
+    include(PROJECT / "docs" / "release-1.6.3.md")
+    include(PROJECT / "docs" / "release-1.6.4.md")
     sources = sorted((WORKSPACE / "original_question_bank").rglob("questions.json"))
     for path in sources:
         include(path)
@@ -62,6 +64,10 @@ def main() -> None:
         raise RuntimeError("Invalid question bank; bundle was not produced")
     assets = {value for question in questions for value in [question.stem_audio, question.stem_image,
               *(option.get("image") for option in question.options)] if value and not value.startswith(("https://", "http://"))}
+    for question in questions:
+        for variant in (question.translations or {}).values():
+            references = [variant.get("stem_audio"), variant.get("stem_image"), *(option.get("image") for option in variant["options"])]
+            assets.update(value for value in references if value and not value.startswith(("https://", "http://")))
     for relative in sorted(assets):
         include(WORKSPACE / "original_question_bank" / relative)
 
@@ -97,7 +103,7 @@ QWEN_TIMEOUT_SECONDS=45
         "question_count": len(questions),
         "question_counts_by_exam": dict(Counter(q.exam_type for q in questions)),
         "question_source_json_files": len(sources),
-        "alembic_head": "0014_release_1_5_5",
+        "alembic_head": "0017_release_1_6_4",
         "media_files": len(assets),
         "contents": "Backend, migrations, tests, bank tools, source questions, referenced media and sanitized settings templates",
         "excluded": ["real environment files", "credentials", "local user/answer records", "database dumps", "frontend", "dependencies", "unused media binaries", "Git metadata", "caches"],

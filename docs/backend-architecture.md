@@ -59,6 +59,12 @@ Version `v1` preserves its existing array response shapes to avoid breaking the 
 
 Stable source question_id maps to unique questions.bank_id. Corrections update the same row even when the stem or answer changes. Unnumbered legacy records retain the earlier natural-key parser. Full source metadata stays private in source_data; serializers explicitly allow public and post-submission fields. See question-bank-import-contract.md.
 
+CSCA records with the same question_id and language Chinese / English are paired before database writes. Chinese remains the primary row and English is stored in translations. Classification, option keys and answers must agree. Public serializers apply the same solution filtering to every language version.
+
+## Account prompts
+
+The user profile includes nickname_set, updated only when a nickname is explicitly supplied. Migration 0016 marks existing non-default names as completed. Announcement popups require authentication, begin at release 1.6.3 and select the latest undisplayed published notice. announcement_displays has a unique user_id/content_id pair; display acknowledgements are idempotent and independent of button clicks. No new announcement is inserted by migration 0016.
+
 ## Versioned bank and assessment
 
 - HSK generation requires a version and level; CSCA uses subjects and knowledge modules.

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, event
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, event
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.sql import func
 from src.config.database import Base
@@ -24,6 +24,7 @@ class User(Base):
     openid = Column(String(64), nullable=False, unique=True, comment="WeChat OpenID")
     unionid = Column(String(64), nullable=True, comment="WeChat UnionID for cross-app identity")
     nickname = Column(String(64), default="留学同学", comment="Display name")
+    nickname_set = Column(Boolean, nullable=False, default=False, server_default="0")
     avatar_url = Column(String(512), nullable=True, comment="Avatar URL")
     target_exam = Column(SAEnum("CSCA", "HKS"), default="CSCA", comment="Primary target exam")
     target_date = Column(Date, nullable=True, comment="Primary target exam date")

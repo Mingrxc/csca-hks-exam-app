@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/exam/history" />
   <c-auth-frame>
   <view class="page app-shell history-page">
     <view class="app-section history-heading-section">

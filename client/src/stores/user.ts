@@ -7,7 +7,7 @@ import type { ApiUser } from '@/api/contracts'
 import type { ExamType } from '@/types/exam'
 import type { ExamTargetDates } from '@/types/user'
 
-export const defaultUserInfo = () => ({ id: 0, userCode: '', nickname: '留学同学', avatarUrl: '',
+export const defaultUserInfo = () => ({ id: 0, userCode: '', nickname: '留学同学', nicknameSet: false, avatarUrl: '',
   targetExam: 'CSCA' as ExamType, targetDate: '', targetDates: {} as ExamTargetDates,
   totalQuestions: 0, totalCorrect: 0, correctRate: 0, objectiveCount: 0, streakDays: 0, favoriteCount: 0 })
 
@@ -34,6 +34,7 @@ export const useUserStore = defineStore('user', () => {
   function applyProfile(profile: ApiUser) {
     setAdminRole(profile.admin_role)
     userInfo.value = { id: profile.id, userCode: profile.user_code, nickname: profile.nickname,
+      nicknameSet: profile.nickname_set ?? (!!profile.nickname && profile.nickname !== '留学同学'),
       avatarUrl: resolveMediaUrl(profile.avatar_url) || '', targetExam: profile.target_exam,
       targetDate: profile.target_date || '', targetDates: profile.target_dates || {},
       totalQuestions: profile.total_questions, totalCorrect: profile.total_correct,

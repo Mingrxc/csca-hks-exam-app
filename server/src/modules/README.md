@@ -1,5 +1,25 @@
 # 后端业务模块
 
-`router.py` 负责 HTTP 参数和依赖，`schemas.py` 描述接口契约，`models.py` 定义表及约束，`service.py` 执行业务规则并管理写事务。
+按业务维护路由、请求响应模型、数据表和事务逻辑。HTTP 参数与鉴权在 `router.py`，数据契约在 `schemas.py`，ORM 在 `models.py`，业务规则在 `service.py`。
 
-学习流程由 [question](question/README.md) 组卷、[exam](exam/README.md) 判分和结算，[wrongbook](wrongbook/README.md) 与 [favorite](favorite/README.md) 提供复习入口，[user](user/README.md) 持有身份、资料和学习看板。运营功能分在 [admin](admin/README.md)、[feedback](feedback/README.md) 与 [content](content/README.md)。[ai](ai/README.md) 保留待接回的实现。
+## 文件树
+
+```text
+modules/
+├── user/        # 微信登录、资料、看板和签到
+├── question/    # 题库、目录、媒体、组卷与历史
+├── exam/        # 保存答案、判分、自评与成绩
+├── wrongbook/   # 错题、掌握标记、重做与 PDF
+├── favorite/    # 收藏查询和切换
+├── content/     # 资讯、公告、草稿与公开规则
+├── feedback/    # 私密反馈、重试和处理状态
+├── admin/       # 管理角色、用户查询和审计
+├── ai/          # 待接回的 AI 问答实现
+├── __init__.py  # 标记 modules Python 包
+└── README.md    # 本层目录说明
+```
+
+## 维护入口
+
+- 学习功能从 [question](question/README.md)、[exam](exam/README.md)、[wrongbook](wrongbook/README.md)和 [favorite](favorite/README.md) 查起。
+- 用户与运营功能见 [user](user/README.md)、[content](content/README.md)、[feedback](feedback/README.md) 和 [admin](admin/README.md)。问答恢复见 [ai](ai/README.md)。

@@ -100,7 +100,7 @@ function toggleAudio() {
   else audio.play()
 }
 function preview(url: string) { uni.previewImage({ urls: [url], current: url }) }
-watch(() => props.question.id, stopAudio)
+watch(() => [props.question.id, props.question.stemAudio], stopAudio)
 onHide(() => { audio?.pause(); playing.value = false })
 onBeforeUnmount(stopAudio)
 function getOptionClass(key: string) {

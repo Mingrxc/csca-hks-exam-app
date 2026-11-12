@@ -47,6 +47,44 @@ def setup_paper(db, questions, mode="practice"):
     return user, paper
 
 
+def test_translations_follow_solution_visibility_and_preserve_question_identity(db_session):
+    english = {"stem_text": "Choose one", "options": [{"key": "A", "text": "one"}, {"key": "B", "text": "two"}],
+               "answer": "A", "analysis": "English explanation", "wrong_options_analysis": {"B": "incorrect"},
+               "term_notes": {"集合": "set"}, "accepted_answers": ["A"], "review_status": "content_checked"}
+    question = make_question(exam_type="CSCA", translations={"English": english})
+    user, paper = setup_paper(db_session, [question])
+    prompt = serialize_question(question, include_solution=False)
+    translated = prompt["translations"]["English"]
+    assert translated["id"] == question.id
+    assert translated["stem_text"] == "Choose one"
+    assert translated["language"] == "English"
+    for field in ("answer", "analysis", "wrong_options_analysis", "term_notes", "accepted_answers", "review_status"):
+        assert field not in translated
+    solution = serialize_question(question, include_solution=True)["translations"]["English"]
+    assert solution["analysis"] == "English explanation"
+    assert solution["answer"] == "A"
+    assert "source_data" not in solution and "review_status" not in solution
+
+
+def test_bilingual_reimport_updates_in_place_and_keeps_references(db_session, monkeypatch):
+    from contextlib import nullcontext
+    from import_questions import ImportQuestion
+    from src.config import database
+
+    question = make_question(exam_type="CSCA", bank_id="CSCA-MATH-0001")
+    user, paper = setup_paper(db_session, [question])
+    original_id = question.id
+    monkeypatch.setattr(database, "SessionLocal", lambda: nullcontext(db_session))
+    imported = ImportQuestion(exam_type="CSCA", subject="数学", knowledge_point="集合", difficulty="easy",
+                              question_type="single", stem_text="修订中文", options=question.options, answer="A",
+                              bank_id=question.bank_id, translations={"English": {"stem_text": "Revised English", "options": question.options}})
+    assert upsert_questions([imported]) == (0, 1)
+    assert question.id == original_id
+    assert paper.question_ids == [original_id]
+    assert db_session.query(Question).count() == 1
+    assert question.translations["English"]["stem_text"] == "Revised English"
+
+
 def test_complete_bank_preserves_source_and_excludes_all_spoken_tasks():
     questions, report = bank()
     assert not report.invalid and report.duplicate_in_source == 0

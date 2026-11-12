@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/exam/index" />
   <view class="exam-page app-shell">
     <view class="app-section">
       <view class="app-heading">

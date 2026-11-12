@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/admin/users" />
   <c-admin-frame :loading="loading" :allowed="allowed" :error="error" @retry="load">
     <view class="app-section app-card app-card-pad">
       <view class="admin-search"><input v-model="searchDraft" class="admin-input" maxlength="64" :placeholder="t('按用户编号或昵称查找')" confirm-type="search" @confirm="search" /><button class="admin-button" @tap="search">{{ t('查找') }}</button></view>

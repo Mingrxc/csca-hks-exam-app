@@ -29,6 +29,7 @@ class Question(Base):
     scoring_mode = Column(String(40), default="objective", nullable=False)
     max_score = Column(Float, default=1, nullable=False)
     source_data = Column(JSON, nullable=True, comment="Lossless private source metadata")
+    translations = Column(JSON, nullable=True, comment="Language variants of the same bank question")
     exam_type = Column(SAEnum("CSCA", "HKS"), nullable=False, comment="Exam type")
     subject = Column(String(32), nullable=False, comment="Subject")
     knowledge_point = Column(String(64), nullable=False, comment="Knowledge point tag")

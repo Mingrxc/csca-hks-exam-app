@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from src.common.deps import get_admin_openid, get_owner_user
+from src.common.deps import get_admin_openid, get_current_user_id, get_owner_user
 from src.modules.user.models import User
 from src.common.response import ApiResponse, success
 from src.config.database import get_db
@@ -19,6 +19,7 @@ from src.modules.content.service import list_home_contents as list_home_contents
 from src.modules.content.service import save_content as save_content_service
 from src.modules.content.service import list_announcements as list_announcements_service
 from src.modules.content.service import get_announcement as get_announcement_service
+from src.modules.content.service import pending_announcement, record_announcement_display
 
 router = APIRouter()
 
@@ -27,6 +28,20 @@ router = APIRouter()
 def list_announcements(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
                        db: Session = Depends(get_db)) -> ApiResponse[AnnouncementPage]:
     return success(list_announcements_service(db, page=page, page_size=page_size))
+
+
+@router.get("/announcements/pending")
+def get_pending_announcement(
+    db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id),
+) -> ApiResponse[ContentItemResponse | None]:
+    return success(pending_announcement(db, user_id))
+
+
+@router.post("/announcements/{content_id}/displayed")
+def display_announcement(
+    content_id: int, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id),
+) -> ApiResponse[dict]:
+    return success(record_announcement_display(db, user_id, content_id))
 
 
 @router.get("/announcements/{content_id}")

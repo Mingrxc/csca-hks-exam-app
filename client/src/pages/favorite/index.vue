@@ -1,4 +1,5 @@
 <template>
+  <c-session-prompts route="pages/favorite/index" />
   <c-auth-frame>
   <view class="page app-shell">
     <view class="app-section">
