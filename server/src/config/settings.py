@@ -36,10 +36,11 @@ class Settings(BaseSettings):
 
     QWEN_API_KEY: str = ""
     QWEN_BASE_URL: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    QWEN_MODEL: str = "qwen3.8-27b"
+    QWEN_MODEL: str = "qwen4-max"
     QWEN_TEMPERATURE: float = 0.3
     QWEN_MAX_TOKENS: int = 1024
     QWEN_TIMEOUT_SECONDS: int = 45
+    QWEN_ENABLE_THINKING: bool = False
 
     # 兼容旧环境文件的白名单键，实际管理角色由数据库决定。
     CONTENT_ADMIN_OPENIDS: str = ""

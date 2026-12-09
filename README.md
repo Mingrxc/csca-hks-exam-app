@@ -24,6 +24,7 @@ csca-hks-exam-app/
 - 改组卷或判分，从[刷题页面](client/src/pages/exam/README.md)和后端[题库](server/src/modules/question/README.md)、[作答](server/src/modules/exam/README.md)入手。题库源文件在仓库同级的 `original_question_bank/`，导入和媒体规则见[题库契约](docs/question-bank-import-contract.md)。
 - 改登录、头像或签到，先看[登录页](client/src/pages/login/README.md)、[个人中心](client/src/pages/profile/README.md)、[首页](client/src/pages/index/README.md)及[用户模块](server/src/modules/user/README.md)。
 - 改管理员权限、反馈和公告，先看[管理页面](client/src/pages/admin/README.md)、[内容管理](client/src/pages/content-admin/README.md)及后端[管理员模块](server/src/modules/admin/README.md)。
+- 改 AI 问答看[问答页面](client/src/pages/ai/README.md)和[后端 AI 模块](server/src/modules/ai/README.md)。小程序底部提供“AI问答”，登录后可发送文字问题；提交题目后也可点“问 AI”带入材料。
 - [数据库](database/README.md)保存结构参考，[脚本](scripts/README.md)负责导入、检查和打包，[设计](design/README.md)保留品牌资源，[文档](docs/README.md)索引架构和发布记录。
 
 ## 开发环境
@@ -54,7 +55,8 @@ if (!(Test-Path client/.env.development.local)) {
 | `WX_APPID`、`WX_SECRET` | 真实微信登录必填。使用开发模拟登录时可留空。 |
 | `QUESTION_BANK_ROOT`、`QUESTION_MEDIA_BASE_URL` | 可选的题库根目录和媒体地址前缀。默认读取仓库同级的 `original_question_bank/`，媒体前缀为空时使用 API 媒体路由。 |
 | `USER_AVATAR_ROOT` | 可选的持久化头像目录，默认使用仓库同级的 `user_uploads/avatars/`。 |
-| `QWEN_API_KEY`、`QWEN_BASE_URL`、`QWEN_MODEL`、`QWEN_TEMPERATURE`、`QWEN_MAX_TOKENS`、`QWEN_TIMEOUT_SECONDS` | 保留给 AI 问答。当前接口未挂载，接回后调用模型需要对应密钥。 |
+| `QWEN_API_KEY`、`QWEN_BASE_URL`、`QWEN_MODEL` | AI 问答必填模型密钥，保存在 `server/.env.local`，前端不读取。默认使用北京区域百炼兼容地址和 `qwen4-max`；密钥需与地址所属区域匹配。未配置时接口返回服务未就绪。 |
+| `QWEN_TEMPERATURE`、`QWEN_MAX_TOKENS`、`QWEN_TIMEOUT_SECONDS`、`QWEN_ENABLE_THINKING` | 可选，默认 `0.3`、`1024`、`45` 秒、`false`。默认关闭深度思考；开启时需同时评估输出额度和等待时间。前端 AI 请求等待 60 秒，后端超时应短于此值。 |
 
 配置仍兼容旧环境文件里的 `CONTENT_ADMIN_OPENIDS`、`REDIS_*` 和 `OSS_*`。当前业务使用数据库角色授权、MySQL 存储和持久化头像目录。
 
@@ -75,6 +77,8 @@ python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 打开 `http://127.0.0.1:8000/api/v1/health` 核对服务。健康接口只检查 API，`alembic current` 和 `alembic check` 分别确认数据库连接及结构。题库导入先按[脚本说明](scripts/README.md)跑校验；空库成功迁移并导入后可在前端验证组卷。
+
+AI 配置变更后重启后端，在小程序登录并进入“AI问答”发送简短问题，收到真实模型回复才算模型连通。未登录请求 `/api/v1/ai/chat` 返回 401；缺少模型密钥返回 503，不返回模拟答案。聊天历史按账号保存在当前设备，不通过后端同步；旧设备级缓存不自动归属给新账号。
 
 在 `client/` 运行 `npm run dev:mp-weixin`，开发者工具导入 `client/dist/dev/mp-weixin`，查看首页并确认请求发往所配置的后端。
 

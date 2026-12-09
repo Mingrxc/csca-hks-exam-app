@@ -26,8 +26,8 @@ const pageTitles: Record<string, string> = {
   'pages/about/announcement': '公告详情',
   'pages/content-admin/index': '内容管理',
 }
-const tabTitles = ['首页', '刷题', '我的']
-const tabRoutes = ['pages/index/index', 'pages/exam/index', 'pages/profile/index']
+const tabTitles = ['首页', '刷题', 'AI问答', '我的']
+const tabRoutes = ['pages/index/index', 'pages/exam/index', 'pages/ai/index', 'pages/profile/index']
 
 export function updatePageChrome(route: string): void {
   const pages = getCurrentPages()

@@ -89,9 +89,9 @@ The user profile includes nickname_set, updated only when a nickname is explicit
 - Only the backend constructs AI system messages. User-supplied question/topic/context stays in a user message; inbound chat roles are restricted to user/assistant. HKS is displayed as HSK in the prompt.
 - See [release-1.5.1.md](release-1.5.1.md) for contracts and incremental deployment steps.
 
-## AI withdrawal (1.5.3)
+## AI activation
 
-The API aggregator no longer imports or mounts the AI router. `/api/v1/ai/chat` returns404 and AI contracts are absent from OpenAPI; the implementation under `modules/ai` and its configuration remain available for a future restoration. No other business route or authentication rule changes. Migration0010 adds only the approved1.5.3 announcement, preserving existing data and editorial records. See [release-1.5.3.md](release-1.5.3.md).
+The API aggregator mounts `/api/v1/ai/chat` behind the existing login dependency. The backend calls Qwen4-Max through the configured compatible endpoint; credentials stay in the server environment. Missing configuration returns 503, provider authentication errors become service errors rather than user-login failures, and no placeholder answers are returned. The server keeps no chat history and makes no schema changes for AI. The earlier withdrawal remains documented in [release-1.5.3.md](release-1.5.3.md).
 
 ## Login strategy (1.5.4)
 

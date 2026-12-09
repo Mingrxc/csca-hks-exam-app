@@ -41,7 +41,7 @@ def test_guest_cannot_use_private_routes_or_create_users(api, db_session):
     for url in ("/user/info", "/user/dashboard", "/question/papers", "/favorite/list"):
         assert api.get("/api/v1" + url).status_code == 401
     assert api.get("/api/v1/content/announcements").status_code == 200
-    assert api.post("/api/v1/ai/chat", json={}).status_code == 404
+    assert api.post("/api/v1/ai/chat", json={}).status_code == 401
     assert db_session.query(User).count() == 0
 
 

@@ -19,12 +19,12 @@ def migration(db_session):
     return module
 
 
-def test_ai_endpoint_is_unavailable_and_other_routes_remain_registered(client):
+def test_ai_endpoint_requires_login_and_other_routes_remain_registered(client):
     paths = client.get("/openapi.json").json()["paths"]
-    assert not any(path.startswith("/api/v1/ai") for path in paths)
+    assert "/api/v1/ai/chat" in paths
     assert "/api/v1/exam/submit" in paths
     assert "/api/v1/content/announcements" in paths
-    assert client.post("/api/v1/ai/chat", json={"messages": [{"role": "user", "content": "test"}]}).status_code == 404
+    assert client.post("/api/v1/ai/chat", json={"messages": [{"role": "user", "content": "test"}]}).status_code == 401
     assert client.get("/api/v1/health").json()["version"] == "1.6.4"
 
 

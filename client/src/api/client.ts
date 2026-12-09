@@ -26,6 +26,7 @@ interface RequestOptions {
   requireAuth?: boolean
   authPrompt?: boolean
   showError?: boolean
+  timeoutMs?: number
 }
 
 export class ApiRequestError extends Error {
@@ -84,7 +85,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
     const finish = () => { if (options.showLoading !== false) uni.hideLoading() }
     const send = (retries: number) => {
       if (changed()) { finish(); reject(staleSession()); return }
-      uni.request({ url: BASE_URL + options.url, method, data: options.data, timeout: REQUEST_TIMEOUT_MS,
+      uni.request({ url: BASE_URL + options.url, method, data: options.data, timeout: options.timeoutMs || REQUEST_TIMEOUT_MS,
         header: { 'Content-Type': 'application/json', 'X-Request-ID': requestId, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.header },
         success: response => {
           finish()

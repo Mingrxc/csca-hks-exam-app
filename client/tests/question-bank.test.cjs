@@ -45,6 +45,7 @@ function component() {
   const beforeUnmount = [], hidden = [], contexts = []
   const props = vue.reactive({ question: { id: 1, examType: 'HKS', type: 'single', difficulty: 'easy', stem: 'Listen', options: [], stemAudio: 'https://example.com/test.wav', responseMode: 'choice' }, index: 0, userAnswer: '', showResult: false })
   const module = load('components/QuestionItem/index.vue', {
+    '@/features/ai/questionChat': { openQuestionChat() {} },
     vue: { ...vue, onBeforeUnmount: fn => beforeUnmount.push(fn) },
     '@dcloudio/uni-app': { onHide: fn => hidden.push(fn) },
   }, { uni: { createInnerAudioContext() {

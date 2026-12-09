@@ -86,6 +86,12 @@
       }
     },
     {
+      "path": "pages/ai/index",
+      "style": {
+        "navigationBarTitleText": "AI问答"
+      }
+    },
+    {
       "path": "pages/wrongbook/index",
       "style": {
         "navigationBarTitleText": "错题本"
@@ -152,6 +158,12 @@
         "text": "刷题",
         "iconPath": "static/tabbar/exam.png",
         "selectedIconPath": "static/tabbar/exam-active.png"
+      },
+      {
+        "pagePath": "pages/ai/index",
+        "text": "AI问答",
+        "iconPath": "static/tabbar/ai.png",
+        "selectedIconPath": "static/tabbar/ai-active.png"
       },
       {
         "pagePath": "pages/profile/index",

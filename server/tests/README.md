@@ -8,7 +8,7 @@
 tests/
 ├── conftest.py                     # SQLite 会话、模型建表和 API 测试客户端
 ├── test_admin_center.py            # 管理角色、查询、成员和审计
-├── test_ai_prompt.py               # AI 提示词、角色和上下文限制
+├── test_ai_prompt.py               # AI 提示词、登录边界、模型请求与平台异常
 ├── test_api_contract.py            # HTTP 响应、错误与接口契约
 ├── test_auth_deps.py               # 登录依赖及未授权请求
 ├── test_bank_v2.py                 # 源题编号、题组、口语排除和开放题

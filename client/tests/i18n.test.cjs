@@ -43,16 +43,16 @@ test('switching updates native navigation and all tabs; a cached page cannot ove
     assert.equal(env.chrome.filter(item => item[0] === 'title').length, 1)
     assert.equal(env.chrome[0][1], 'Me')
     assert.deepEqual(env.chrome.filter(item => item[0] === 'tab'), [
-      ['tab', 0, 'Home'], ['tab', 1, 'Practice'], ['tab', 2, 'Me'],
+      ['tab', 0, 'Home'], ['tab', 1, 'Practice'], ['tab', 2, 'AI Chat'], ['tab', 3, 'Me'],
     ])
     env.setRoute('pages/exam/index')
     env.hooks[0]()
-    assert.equal(env.chrome.at(-4)[1], 'Practice')
+    assert.equal(env.chrome.at(-5)[1], 'Practice')
     env.i18n.setLanguage('zh')
     await vue.nextTick()
-    assert.equal(env.chrome.at(-4)[1], '刷题')
+    assert.equal(env.chrome.at(-5)[1], '刷题')
     const tabs = require('../src/pages.json').tabBar.list
-    assert.deepEqual(env.chrome.slice(-3), tabs.map((item, index) => ['tab', index, item.text]))
+    assert.deepEqual(env.chrome.slice(-4), tabs.map((item, index) => ['tab', index, item.text]))
   } finally { scope.stop() }
 })
 

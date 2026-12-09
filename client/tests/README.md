@@ -6,6 +6,7 @@
 
 ```text
 tests/
+├── ai-chat.test.cjs                # 问答入口、账号隔离、失败重试、题目预填和超时配置
 ├── admin-center.test.cjs           # 管理角色、读写边界和账号切换
 ├── admin-format.test.cjs           # 管理日期在微信环境中的兼容性
 ├── check-in.test.cjs               # 签到周历、重复点击和并发响应

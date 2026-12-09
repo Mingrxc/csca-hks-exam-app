@@ -10,7 +10,7 @@ function currentPageAction(): (() => void) | undefined {
   const page = pages[pages.length - 1] as any
   if (!page?.route || page.route === 'pages/login/index') return
   const route = '/' + page.route
-  if (['/pages/index/index', '/pages/exam/index', '/pages/profile/index'].includes(route)) return
+  if (['/pages/index/index', '/pages/exam/index', '/pages/ai/index', '/pages/profile/index'].includes(route)) return
   const query = Object.entries(page.options || {}).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`).join('&')
   return () => uni.redirectTo({ url: route + (query ? '?' + query : '') })
 }

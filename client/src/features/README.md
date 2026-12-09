@@ -14,7 +14,7 @@ features/
 ├── content/    # 首页资讯、公告和内容管理接口
 ├── feedback/   # 反馈提交与回执
 ├── admin/      # 管理权限刷新、管理接口和通用样式
-├── ai/         # 待接回的 AI 问答接口封装
+├── ai/         # AI 问答请求和账号隔离的题目预填
 └── README.md   # 本层目录说明
 ```
 
@@ -22,4 +22,4 @@ features/
 
 - 学习功能看 [home](home/README.md)、[exam](exam/README.md)、[favorite](favorite/README.md) 和 [wrongbook](wrongbook/README.md)。
 - 资料和运营功能看 [user](user/README.md)、[content](content/README.md)、[feedback](feedback/README.md)、[admin](admin/README.md)。
-- 待接回问答看 [ai](ai/README.md)。新增请求统一通过 [API 传输层](../api/README.md)。
+- 学习问答看 [ai](ai/README.md)。新增请求统一通过 [API 传输层](../api/README.md)。

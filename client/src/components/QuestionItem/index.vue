@@ -11,6 +11,7 @@
         <t-tag theme="default" variant="light" shape="round" size="small">{{ t(diffLabel) }}</t-tag>
         <t-tag v-if="question.sourceType" theme="default" variant="light" size="small">{{ t(question.sourceType) }}</t-tag>
         <t-button v-if="!readonly" theme="default" variant="text" size="small" @click.stop="$emit('favorite')">{{ isFavorite ? t("已收藏") : t("收藏") }}</t-button>
+        <t-button v-if="showResult" theme="default" variant="text" size="small" @click.stop="openQuestionChat(question)">{{ t('问 AI') }}</t-button>
       </view>
     </view>
     <text class="q-index-sub">{{ t(domainLabel) }} · {{ t(domainValue) }}</text>
@@ -66,6 +67,7 @@
 import { t, levelLabel } from '@/i18n'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { onHide } from '@dcloudio/uni-app'
+import { openQuestionChat } from '@/features/ai/questionChat'
 import type { Question } from '@/types/exam'
 import { DIFFICULTY_MAP, QUESTION_TYPE_MAP, getQuestionDomain, getQuestionDomainLabel, getExamLabel } from '@/constants/exam'
 const props = defineProps<{ question: Question; index: number; userAnswer: string; showResult: boolean; isFavorite?: boolean; readonly?: boolean; submitting?: boolean }>()

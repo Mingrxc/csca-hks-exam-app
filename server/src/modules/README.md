@@ -14,7 +14,7 @@ modules/
 ├── content/     # 资讯、公告、草稿与公开规则
 ├── feedback/    # 私密反馈、重试和处理状态
 ├── admin/       # 管理角色、用户查询和审计
-├── ai/          # 待接回的 AI 问答实现
+├── ai/          # 鉴权后的 AI 文字问答与模型调用
 ├── __init__.py  # 标记 modules Python 包
 └── README.md    # 本层目录说明
 ```
@@ -22,4 +22,4 @@ modules/
 ## 维护入口
 
 - 学习功能从 [question](question/README.md)、[exam](exam/README.md)、[wrongbook](wrongbook/README.md)和 [favorite](favorite/README.md) 查起。
-- 用户与运营功能见 [user](user/README.md)、[content](content/README.md)、[feedback](feedback/README.md) 和 [admin](admin/README.md)。问答恢复见 [ai](ai/README.md)。
+- 用户与运营功能见 [user](user/README.md)、[content](content/README.md)、[feedback](feedback/README.md) 和 [admin](admin/README.md)。学习问答见 [ai](ai/README.md)。

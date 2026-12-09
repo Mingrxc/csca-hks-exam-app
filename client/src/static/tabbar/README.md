@@ -1,6 +1,6 @@
 # 标签栏图标
 
-“首页”“刷题”和“我的”各有普通态和选中态图标。
+“首页”“刷题”“AI问答”和“我的”各有普通态和选中态图标。
 
 ## 文件树
 
@@ -10,6 +10,8 @@ tabbar/
 ├── home-active.png     # 首页选中态
 ├── exam.png            # 刷题普通态
 ├── exam-active.png     # 刷题选中态
+├── ai.png              # AI 问答普通态
+├── ai-active.png       # AI 问答选中态
 ├── profile.png         # 我的普通态
 ├── profile-active.png  # 我的选中态
 └── README.md           # 本层目录说明

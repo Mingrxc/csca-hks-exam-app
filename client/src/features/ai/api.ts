@@ -19,6 +19,9 @@ export const aiApi = {
   chat: (data: AIChatPayload) => request<AIChatResponse>({
     url: '/ai/chat',
     method: 'POST',
+    timeoutMs: 60000,
+    showLoading: false,
+    showError: false,
     data: { ...data, language: getLanguage() },
   }),
 }

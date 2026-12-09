@@ -87,13 +87,14 @@ JWT_EXPIRE_HOURS=72
 WX_APPID=REPLACE_WITH_WECHAT_APPID
 WX_SECRET=REPLACE_WITH_WECHAT_APPSECRET
 
-# AI 路由接回后再填写模型密钥。
+# AI 问答需填写模型密钥。
 QWEN_API_KEY=
 QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-QWEN_MODEL=qwen3.8-27b
+QWEN_MODEL=qwen4-max
 QWEN_TEMPERATURE=0.3
 QWEN_MAX_TOKENS=1024
 QWEN_TIMEOUT_SECONDS=45
+QWEN_ENABLE_THINKING=false
 """
     payload["csca-hks-exam-app/server/.env.production.example"] = production_template.encode("utf-8")
 

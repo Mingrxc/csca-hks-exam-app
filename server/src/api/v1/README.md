@@ -6,11 +6,11 @@
 
 ```text
 v1/
-├── router.py    # 注册用户、管理、题库、考试、错题、收藏、内容与反馈路由
+├── router.py    # 注册用户、管理、题库、考试、错题、收藏、内容、反馈与 AI 路由
 ├── __init__.py  # 将 api_router 导出给应用工厂
 └── README.md    # 本层目录说明
 ```
 
 ## 维护入口
 
-查某个 HTTP 路径先看 `router.py` 的模块前缀，再转到[业务模块](../../modules/README.md)。[AI 模块](../../modules/ai/README.md)保留代码，路由当前未挂载。
+查某个 HTTP 路径先看 `router.py` 的模块前缀，再转到[业务模块](../../modules/README.md)。[AI 模块](../../modules/ai/README.md)挂载在 `/ai`，与其他私有业务一样要求有效登录。
